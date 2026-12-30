@@ -1,0 +1,62 @@
+// Custom artwork was removed; categories render as SF Symbols only.
+// `assetBySymbol` is intentionally empty — `orderedSymbols` stays as the
+// curated picker order. Plain data — no SwiftUI, no SwiftData.
+enum RolynArtworkMap {
+
+    /// Curated SF Symbol list, in picker order.
+    static let orderedSymbols: [String] = [
+        "wallet.bifold.fill",
+        "creditcard.fill",
+        "building.columns.fill",
+        "banknote.fill",
+        "cart.fill",
+        "cup.and.saucer.fill",
+        "tram.fill",
+        "house.fill",
+        "repeat.circle.fill",
+        "cross.case.fill",
+        "gift.fill",
+        "chart.line.uptrend.xyaxis",
+        "tshirt.fill",
+        "fork.knife",
+        "takeoutbag.and.cup.and.straw.fill",
+        "car.fill",
+        "car.side.fill",
+        "fuelpump.fill",
+        "parkingsign.circle.fill",
+        "bolt.fill",
+        "wrench.and.screwdriver.fill",
+        "sofa.fill",
+        "shoe.fill",
+        "handbag.fill",
+        "pills.fill",
+        "mouth.fill",
+        "dumbbell.fill",
+        "figure.and.child.holdinghands",
+        "heart.fill",
+        "graduationcap.fill",
+        "person.2.fill",
+        "pawprint.fill",
+        "fish.fill",
+        "scissors",
+        "play.rectangle.fill",
+        "app.fill",
+        "wifi",
+        "phone.fill",
+        "person.crop.circle.badge.checkmark",
+        "percent",
+        "briefcase.fill",
+        "star.fill",
+        "arrow.uturn.backward.circle.fill",
+        "bitcoinsign.circle.fill",
+        "airplane",
+        "film.fill",
+        "music.note",
+        "book.fill",
+        "gamecontroller.fill",
+        "birthday.cake.fill",
+        "tag.fill",
+    ]
+
+    static let assetBySymbol: [String: String] = [:]
+}
