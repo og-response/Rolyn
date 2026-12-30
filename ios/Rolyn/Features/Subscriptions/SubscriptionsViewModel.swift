@@ -67,23 +67,20 @@ final class SubscriptionsViewModel {
     var next: Subscription? { upcoming.first }
     var activeCount: Int { allCharges.count }
 
-    var primaryCurrency: Currency {
-        let counts = Dictionary(grouping: allCharges, by: \.currency).mapValues(\.count)
-        return counts.max { $0.value < $1.value }?.key ?? AppSettings.shared.mainCurrency
+    private var monthlyTotal: Total {
+        sum(of: allCharges.map { Money(amountMinor: $0.monthlyMinor, currency: $0.currency) })
     }
 
-    var hasMixedCurrencies: Bool { Set(allCharges.map(\.currency)).count > 1 }
-
-    private var primarySubscriptions: [Subscription] {
-        allCharges.filter { $0.currency == primaryCurrency }
-    }
-
-    var monthlyCostText: String {
-        Formatters.money(minor: primarySubscriptions.map(\.monthlyMinor).reduce(0, Money.saturatedAdd), currency: primaryCurrency)
-    }
+    var monthlyCostText: String { monthlyTotal.text }
 
     var perYearText: String {
-        Formatters.money(minor: primarySubscriptions.map(\.yearlyMinor).reduce(0, Money.saturatedAdd), currency: primaryCurrency)
+        sum(of: allCharges.map { Money(amountMinor: $0.yearlyMinor, currency: $0.currency) }).text
+    }
+
+    var totalsNote: String? {
+        let total = monthlyTotal
+        if let missing = Self.missingNote(total.missing) { return missing }
+        return allCharges.contains { $0.currency != total.currency } ? "Totals shown in \(total.currency.code)" : nil
     }
 
     func amountText(_ subscription: Subscription, forceSign: Bool = false) -> String {
@@ -207,6 +204,33 @@ final class SubscriptionsViewModel {
         month = makeMonth()
     }
 
+    // MARK: - Totals
+
+    private struct Total {
+        let currency: Currency
+        var minor = 0
+        var missing: [Currency] = []
+
+        @MainActor var text: String { Formatters.money(minor: minor, currency: currency) }
+    }
+
+    private func sum(of prices: [Money]) -> Total {
+        let rates = deps?.totalRates() ?? .empty
+        let candidates = [budgetCurrency] + prices.map(\.currency)
+        let currency = candidates.first { target in
+            prices.contains { rates.convert($0, to: target, on: nil, calendar: calendar) != nil }
+        } ?? budgetCurrency
+        var result = Total(currency: currency)
+        for price in prices {
+            if let converted = rates.convert(price, to: currency, on: nil, calendar: calendar) {
+                result.minor = Money.saturatedAdd(result.minor, converted.magnitudeMinor)
+            } else {
+                result.missing.append(price.currency)
+            }
+        }
+        return result
+    }
+
     // MARK: - This month
 
     static let followingCount = 5
@@ -227,38 +251,20 @@ final class SubscriptionsViewModel {
             calendar: calendar
         )
         let chargeById = Dictionary(keepingFirst: allCharges.map { ($0.id, $0) })
-        let rates = deps.totalRates()
-        let prices = plan.left.compactMap { chargeById[$0.chargeId]?.amount }
-        let currency = totalCurrency(of: prices, rates: rates)
-        var total = 0
-        var missing: [Currency] = []
-        for price in prices {
-            if let converted = rates.convert(price, to: currency, on: nil, calendar: calendar) {
-                total = Money.saturatedAdd(total, converted.magnitudeMinor)
-            } else {
-                missing.append(price.currency)
-            }
-        }
+        let total = sum(of: plan.left.compactMap { chargeById[$0.chargeId]?.amount })
         let isDone = plan.left.isEmpty
         let shown = isDone ? Array(plan.following.prefix(Self.followingCount)) : plan.left
         return Month(
             title: (isDone ? "Nothing left to pay " : "Still to pay ") + monthEnd(range),
-            totalMinor: total,
-            totalText: isDone ? nil : Formatters.money(minor: total, currency: currency),
+            totalMinor: total.minor,
+            totalText: isDone ? nil : total.text,
             countText: isDone ? "Next" : "\(plan.left.count) of \(plan.count) left",
             longCountText: "\(plan.left.count) of \(plan.count) \(plan.count == 1 ? "payment" : "payments") left",
-            note: Self.missingNote(missing),
+            note: Self.missingNote(total.missing),
             items: shown.compactMap { payment in
                 chargeById[payment.chargeId].map { item($0, on: payment, isDone: isDone, now: now) }
             }
         )
-    }
-
-    private func totalCurrency(of prices: [Money], rates: ExchangeRateTable) -> Currency {
-        let candidates = [budgetCurrency] + prices.map(\.currency)
-        return candidates.first { target in
-            prices.contains { rates.convert($0, to: target, on: nil, calendar: calendar) != nil }
-        } ?? budgetCurrency
     }
 
     private func item(_ charge: Subscription, on payment: PaymentMonth.Payment, isDone: Bool, now: Date) -> Month.Item {

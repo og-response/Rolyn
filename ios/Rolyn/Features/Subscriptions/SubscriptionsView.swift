@@ -161,8 +161,8 @@ struct SubscriptionsView: View {
             .font(DS.Font.system(size: 52, weight: .bold))
             .minimumScaleFactor(0.6)
             .lineLimit(1)
-            if viewModel.hasMixedCurrencies {
-                Text("Totals shown in \(viewModel.primaryCurrency.code)")
+            if let note = viewModel.totalsNote {
+                Text(note)
                     .font(DS.Font.system(size: 12))
                     .foregroundStyle(DS.Colors.textTertiary)
             }

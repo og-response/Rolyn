@@ -157,9 +157,9 @@ final class PlanDataTests: XCTestCase {
         XCTAssertEqual(month.items.map(\.dayText), ["Today", "Today", "Today"])
     }
 
-    private func loadMonth(
+    private func loadPayments(
         _ currencies: [Currency], deps: AppDependencies, rates: ExchangeRateTable = .empty
-    ) async throws -> SubscriptionsViewModel.Month {
+    ) async throws -> SubscriptionsViewModel {
         try await deps.bootstrap()
         deps.useExchangeRates(rates)
         let workspace = try await deps.activeScope().workspace.id
@@ -172,6 +172,13 @@ final class PlanDataTests: XCTestCase {
         }
         let model = SubscriptionsViewModel(deps: deps)
         await model.loadRecurringCharges()
+        return model
+    }
+
+    private func loadMonth(
+        _ currencies: [Currency], deps: AppDependencies, rates: ExchangeRateTable = .empty
+    ) async throws -> SubscriptionsViewModel.Month {
+        let model = try await loadPayments(currencies, deps: deps, rates: rates)
         return try XCTUnwrap(model.month)
     }
 
@@ -209,6 +216,30 @@ final class PlanDataTests: XCTestCase {
         XCTAssertEqual(month.totalMinor, 4_000)
         XCTAssertEqual(month.totalText, Formatters.money(minor: 4_000, currency: .usd))
         XCTAssertNil(month.note)
+    }
+
+    func testTheCostOfAllPaymentsIsInTheCurrencyOfTheBudgets() async throws {
+        let deps = AppDependencies(inMemory: true)
+        let model = try await loadPayments([.usd, .usd, .pln], deps: deps, rates: .sample(now: deps.clock.now))
+        XCTAssertEqual(model.monthlyCostText, Formatters.money(minor: 16_600, currency: .pln))
+        XCTAssertEqual(model.perYearText, Formatters.money(minor: 199_200, currency: .pln))
+        XCTAssertEqual(model.totalsNote, "Totals shown in PLN")
+    }
+
+    func testTheCostNamesPaymentsWithoutARate() async throws {
+        let model = try await loadPayments([.usd, .usd, .pln], deps: AppDependencies(inMemory: true))
+        XCTAssertEqual(model.monthlyCostText, Formatters.money(minor: 2_000, currency: .pln))
+        XCTAssertEqual(model.perYearText, Formatters.money(minor: 24_000, currency: .pln))
+        XCTAssertEqual(model.totalsNote, "Without 2 payments in USD")
+    }
+
+    func testTheCostOfPaymentsInOneCurrencyNeedsNoNote() async throws {
+        let home = try await loadPayments([.pln, .pln], deps: AppDependencies(inMemory: true))
+        XCTAssertEqual(home.monthlyCostText, Formatters.money(minor: 4_000, currency: .pln))
+        XCTAssertNil(home.totalsNote)
+        let foreign = try await loadPayments([.usd, .usd], deps: AppDependencies(inMemory: true))
+        XCTAssertEqual(foreign.monthlyCostText, Formatters.money(minor: 4_000, currency: .usd))
+        XCTAssertNil(foreign.totalsNote)
     }
 
     func testNoPaymentsMeansNoMonth() async throws {
