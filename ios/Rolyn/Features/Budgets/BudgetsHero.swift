@@ -7,21 +7,14 @@ struct BudgetsHero: View {
     let isCurrentPeriod: Bool
     let onShift: (Int) -> Void
 
-    private static let figureInset: CGFloat = 28
-
     var body: some View {
         VStack(spacing: DS.Spacing.m) {
-            period
+            BudgetPeriodArrows(
+                title: periodTitle, canGoForward: !isCurrentPeriod, identifier: "budgets.period", onShift: onShift
+            )
+            .padding(.bottom, -DS.Spacing.s)
             VStack(spacing: DS.Spacing.m) {
-                BudgetRing(
-                    ratio: overview.ratio,
-                    overshoot: overview.overshoot,
-                    dueRatio: overview.dueRatio,
-                    isOver: overview.isOver,
-                    pace: pace
-                )
-                .overlay { figure.padding(.horizontal, Self.figureInset) }
-                .frame(width: DS.Size.heroRing, height: DS.Size.heroRing)
+                BudgetGauge(overview: overview, pace: pace)
                 caption
                     .font(DS.Font.role(.label))
                     .monospacedDigit()
@@ -30,34 +23,11 @@ struct BudgetsHero: View {
                     .minimumScaleFactor(0.8)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(title)
+            .accessibilityLabel(overview.title)
             .accessibilityValue(spoken)
             .accessibilityIdentifier("budgets.hero")
         }
         .fadesUnderHeader()
-    }
-
-    private var title: String { overview.isOver ? "Over by" : "Left" }
-
-    private var figure: some View {
-        VStack(spacing: 0) {
-            Text(title)
-                .font(DS.Font.role(.label))
-                .foregroundStyle(DS.Colors.textSecondary)
-            Text(overview.amountText)
-                .font(DS.Font.role(.gauge))
-                .tracking(-0.8)
-                .monospacedDigit()
-                .foregroundStyle(DS.Colors.textPrimary)
-                .minimumScaleFactor(0.4)
-                .contentTransition(.numericText(value: Double(overview.leftMinor)))
-            Text(overview.limitText)
-                .font(DS.Font.role(.caption))
-                .monospacedDigit()
-                .foregroundStyle(DS.Colors.textSecondary)
-                .minimumScaleFactor(0.8)
-        }
-        .lineLimit(1)
     }
 
     private var caption: Text {
@@ -80,35 +50,5 @@ struct BudgetsHero: View {
             isCurrentPeriod ? overview.daysText : nil,
         ]
         return parts.compactMap(\.self).joined(separator: ", ")
-    }
-
-    private var period: some View {
-        HStack(spacing: 0) {
-            arrow("chevron.left", label: "Previous month", isEnabled: true) { onShift(-1) }
-            Text(periodTitle)
-                .font(DS.Font.role(.label))
-                .monospacedDigit()
-                .foregroundStyle(DS.Colors.textSecondary)
-                .lineLimit(1)
-                .contentTransition(.opacity)
-                .accessibilityIdentifier("budgets.period")
-            arrow("chevron.right", label: "Next month", isEnabled: !isCurrentPeriod) { onShift(1) }
-        }
-        .padding(.bottom, -DS.Spacing.s)
-    }
-
-    private func arrow(
-        _ systemName: String, label: String, isEnabled: Bool, action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: systemName)
-                .font(DS.Font.role(.label))
-                .foregroundStyle(isEnabled ? DS.Colors.textPrimary : DS.Colors.textDisabled)
-                .frame(width: DS.Size.iconButton, height: DS.Size.iconButton)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(!isEnabled)
-        .accessibilityLabel(label)
     }
 }

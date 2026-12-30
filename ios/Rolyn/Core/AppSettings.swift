@@ -69,6 +69,7 @@ final class AppSettings {
         static let automaticDeviceBackups = "settings.backups.automaticDevice"
         static let automaticICloudBackups = "settings.backups.automaticICloud"
         static let activityListStyle = "settings.activityListStyle"
+        static let budgetChart = "settings.budgetChart"
         static let showsReceiptScanButton = "settings.showsReceiptScanButton"
         static let showsMenuBarItem = "settings.showsMenuBarItem"
         static let usesGlobalAddShortcut = "settings.usesGlobalAddShortcut"
@@ -177,6 +178,17 @@ final class AppSettings {
 
         init(stored raw: String?) {
             self = ActivityListStyle(rawValue: raw ?? "") ?? .grouped
+        }
+    }
+
+    enum BudgetChart: String, CaseIterable, Identifiable {
+        case line
+        case ring
+
+        var id: String { rawValue }
+
+        init(stored raw: String?) {
+            self = BudgetChart(rawValue: raw ?? "") ?? .line
         }
     }
 
@@ -342,6 +354,10 @@ final class AppSettings {
         }
     }
 
+    var budgetChart: BudgetChart {
+        didSet { UserDefaults.standard.set(budgetChart.rawValue, forKey: Keys.budgetChart) }
+    }
+
     var selectedAccountId: UUID? {
         didSet {
             UserDefaults.standard.set(selectedAccountId?.uuidString, forKey: Keys.selectedAccountId)
@@ -397,6 +413,7 @@ final class AppSettings {
         activityListStyle = ActivityListStyle(
             stored: defaults.string(forKey: Keys.activityListStyle)
         )
+        budgetChart = BudgetChart(stored: defaults.string(forKey: Keys.budgetChart))
         userName = SecureStorage.getString(forKey: Keys.userName) ?? ""
         loan = storedLoan
         firstWeekday = defaults.object(forKey: Keys.firstWeekday) as? Int ?? 2

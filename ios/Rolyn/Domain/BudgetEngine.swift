@@ -4,6 +4,7 @@ enum BudgetEngine {
 
     static let warningRatio = 0.8
     static let paceTolerance = 0.2
+    static let forecastStartDays = 3
 
     enum Status: Hashable, Sendable {
         case onTrack
@@ -76,12 +77,7 @@ enum BudgetEngine {
             let limit = budget.spendableMinor
             let ratio = ratio(spent: spent, limit: limit)
             let own = covered[budget.id] ?? []
-            let due = planned.compactMap { expense -> (minor: Int, date: Date)? in
-                guard own.contains(expense.categoryId ?? Category.uncategorizedId),
-                      let money = rates.convert(expense.money, to: budget.limit.currency, on: nil, calendar: calendar)
-                else { return nil }
-                return (money.magnitudeMinor, expense.date)
-            }
+            let due = duePayments(planned, budget: budget, covered: own, rates: rates, calendar: calendar)
             let dueMinor = due.reduce(0) { Money.saturatedAdd($0, $1.minor) }
             return Progress(
                 budget: budget,
@@ -164,6 +160,11 @@ enum BudgetEngine {
         var limitMinor: Int
         var projectedMinor: Int
         var perDayMinor: Int
+
+        var runsOutOn: Date? {
+            guard projectedMinor > limitMinor, let spent = actual.last?.valueMinor, spent < limitMinor else { return nil }
+            return forecast.first { $0.valueMinor >= limitMinor }?.day
+        }
     }
 
     static func series(
@@ -173,14 +174,17 @@ enum BudgetEngine {
         range: ClosedRange<Date>,
         now: Date,
         calendar: Calendar = .current,
-        rates: ExchangeRateTable = .empty
+        rates: ExchangeRateTable = .empty,
+        planned: [PlannedExpense] = []
     ) -> Series {
         let covered = coveredCategoryIds(budget, categories: categories)
         var byDay: [Date: Int] = [:]
+        var everyday = 0
         for tx in transactions where covers(covered, tx: tx) {
             guard let spent = amount(of: tx, for: budget, rates: rates, calendar: calendar) else { continue }
             let day = calendar.startOfDay(for: tx.date)
             byDay[day] = Money.saturatedAdd(byDay[day] ?? 0, spent)
+            if tx.recurringRuleId == nil, day <= now { everyday = Money.saturatedAdd(everyday, spent) }
         }
 
         let start = calendar.startOfDay(for: range.lowerBound)
@@ -198,18 +202,24 @@ enum BudgetEngine {
         }
 
         let elapsed = max(1, actual.count)
-        let perDay = running / elapsed
+        let perDay = everyday / elapsed
         let daysLeft = max(0, (calendar.dateComponents([.day], from: today, to: end).day ?? 0))
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: today) ?? today
+        var dueByDay = byDay.filter { $0.key > today && $0.key <= end }
+        for payment in duePayments(planned, budget: budget, covered: covered, rates: rates, calendar: calendar) {
+            let day = max(tomorrow, calendar.startOfDay(for: payment.date))
+            dueByDay[day] = Money.saturatedAdd(dueByDay[day] ?? 0, payment.minor)
+        }
 
         var forecast: [BalancePoint] = []
-        if daysLeft > 0, let last = actual.last {
+        if daysLeft > 0, elapsed >= forecastStartDays, let last = actual.last {
             forecast.append(last)
             var projected = running
             var forecastDay = today
             for _ in 1...daysLeft {
                 guard let next = calendar.date(byAdding: .day, value: 1, to: forecastDay) else { break }
                 forecastDay = next
-                projected = Money.saturatedAdd(projected, perDay)
+                projected = Money.saturatedAdd(projected, Money.saturatedAdd(perDay, dueByDay[next] ?? 0))
                 forecast.append(BalancePoint(day: forecastDay, valueMinor: projected))
             }
         }
@@ -218,15 +228,25 @@ enum BudgetEngine {
             actual: actual,
             forecast: forecast,
             limitMinor: budget.spendableMinor,
-            projectedMinor: Money.saturatedAdd(
-                running,
-                Money.saturatedMultiply(perDay, daysLeft)
+            projectedMinor: dueByDay.values.reduce(
+                Money.saturatedAdd(running, Money.saturatedMultiply(perDay, daysLeft)), Money.saturatedAdd
             ),
             perDayMinor: perDay
         )
     }
 
     // MARK: - Private
+
+    private static func duePayments(
+        _ planned: [PlannedExpense], budget: Budget, covered: Set<UUID>, rates: ExchangeRateTable, calendar: Calendar
+    ) -> [(minor: Int, date: Date)] {
+        planned.compactMap { expense in
+            guard covered.contains(expense.categoryId ?? Category.uncategorizedId),
+                  let money = rates.convert(expense.money, to: budget.limit.currency, on: nil, calendar: calendar)
+            else { return nil }
+            return (money.magnitudeMinor, expense.date)
+        }
+    }
 
     private static func amount(
         of tx: Transaction, for budget: Budget, rates: ExchangeRateTable, calendar: Calendar

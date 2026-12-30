@@ -16,6 +16,10 @@ struct LimitHistory: Hashable {
 
     var hasBars: Bool { (averageMinor ?? 0) > 0 }
 
+    var spoken: String {
+        ([note] + (hasBars ? bars.map { "\($0.title) \($0.amountText)" } : [])).joined(separator: ", ")
+    }
+
     @MainActor
     init(_ history: SpendingHistory, target: BudgetTarget, currency: Currency) {
         let average = history.averageMinor(on: target.id)
@@ -52,19 +56,8 @@ struct LimitHistoryCard: View {
     let limitMinor: Int
     let plotHeight: CGFloat?
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     static let plot: CGFloat = 72
     static let shortPlot: CGFloat = 48
-
-    private enum Layout {
-        static let bar: CGFloat = 56
-        static let smallestBar: CGFloat = 2
-        static let line: CGFloat = 2
-        static let dash: [CGFloat] = [4, 4]
-    }
-
-    private var top: Double { Double(max(1, limitMinor, past.bars.map(\.minor).max() ?? 0)) }
 
     var body: some View {
         VStack(spacing: DS.Spacing.s) {
@@ -77,8 +70,7 @@ struct LimitHistoryCard: View {
             }
             .foregroundStyle(DS.Colors.textSecondary)
             if let plotHeight, past.hasBars {
-                plot(plotHeight)
-                names
+                LimitHistoryBars(past: past, limitMinor: limitMinor, plotHeight: plotHeight)
             }
         }
         .font(DS.Font.role(.caption))
@@ -88,10 +80,37 @@ struct LimitHistoryCard: View {
         .dsSurfaceCard()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(past.title)
-        .accessibilityValue(spoken)
+        .accessibilityValue(past.spoken)
+    }
+}
+
+struct LimitHistoryBars: View {
+    let past: LimitHistory
+    let limitMinor: Int
+    let plotHeight: CGFloat
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private enum Layout {
+        static let bar: CGFloat = 56
+        static let smallestBar: CGFloat = 2
+        static let line: CGFloat = 2
+        static let dash: [CGFloat] = [4, 4]
     }
 
-    private func plot(_ plotHeight: CGFloat) -> some View {
+    private var top: Double { Double(max(1, limitMinor, past.bars.map(\.minor).max() ?? 0)) }
+
+    var body: some View {
+        VStack(spacing: DS.Spacing.s) {
+            plot
+            names
+        }
+        .font(DS.Font.role(.caption))
+        .lineLimit(1)
+        .minimumScaleFactor(0.8)
+    }
+
+    private var plot: some View {
         HStack(alignment: .bottom, spacing: DS.Spacing.s) {
             ForEach(past.bars) { bar in
                 RoundedRectangle(cornerRadius: DS.Radius.chip, style: .continuous)
@@ -130,14 +149,9 @@ struct LimitHistoryCard: View {
     }
 
     private func share(_ minor: Int) -> CGFloat { Double(minor) / top }
-
-    private var spoken: String {
-        ([past.note] + (past.hasBars ? past.bars.map { "\($0.title) \($0.amountText)" } : []))
-            .joined(separator: ", ")
-    }
 }
 
-private struct LimitLine: Shape {
+struct LimitLine: Shape {
     func path(in rect: CGRect) -> Path {
         Path { path in
             path.move(to: CGPoint(x: rect.minX, y: rect.midY))

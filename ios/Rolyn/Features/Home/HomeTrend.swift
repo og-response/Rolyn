@@ -4,6 +4,11 @@ struct TrendScale: Hashable {
     let days: ClosedRange<Date>
     let balances: ClosedRange<Int>
 
+    init(days: ClosedRange<Date>, balances: ClosedRange<Int>) {
+        self.days = days
+        self.balances = balances
+    }
+
     init(_ points: [BalancePoint]) {
         let days = points.map(\.day)
         let values = points.map(\.valueMinor)
@@ -31,6 +36,10 @@ struct TrendScale: Hashable {
 
     func position(_ point: BalancePoint) -> CGPoint {
         CGPoint(x: x(point.day), y: y(point.valueMinor))
+    }
+
+    func place(_ point: BalancePoint, in size: CGSize) -> CGPoint {
+        CGPoint(x: x(point.day) * size.width, y: y(point.valueMinor) * size.height)
     }
 }
 
@@ -82,12 +91,8 @@ struct TrendPlot: View {
 
     static let height: CGFloat = 120
 
-    private enum Layout {
-        static let line: CGFloat = 3
-        static let dash: [CGFloat] = [0.5, 6]
-        static let today: CGFloat = 14
-        static let end: CGFloat = 10
-    }
+    static let line = StrokeStyle(lineWidth: 3, lineCap: .round)
+    static let dots = StrokeStyle(lineWidth: 3, lineCap: .round, dash: [0.5, 6])
 
     private var today: BalancePoint? { path.first ?? history.last }
 
@@ -101,9 +106,9 @@ struct TrendPlot: View {
                     endPoint: .bottom
                 ))
             TrendCurve(points: past)
-                .stroke(DS.Colors.leaf, style: StrokeStyle(lineWidth: Layout.line, lineCap: .round))
+                .stroke(DS.Colors.leaf, style: Self.line)
             TrendCurve(points: path.map(scale.position))
-                .stroke(DS.Colors.leaf, style: StrokeStyle(lineWidth: Layout.line, lineCap: .round, dash: Layout.dash))
+                .stroke(DS.Colors.leaf, style: Self.dots)
             GeometryReader { proxy in
                 if let selected {
                     DS.Colors.textTertiary
@@ -111,28 +116,35 @@ struct TrendPlot: View {
                         .position(x: scale.x(selected.day) * proxy.size.width, y: proxy.size.height / 2)
                 }
                 if path.count > 1, let end = path.last {
-                    dot(Layout.end, fill: DS.Colors.background, ring: DS.Colors.leaf)
-                        .position(place(end, in: proxy.size))
+                    TrendDot(kind: .end, color: DS.Colors.leaf)
+                        .position(scale.place(end, in: proxy.size))
                 }
                 if let mark = selected ?? today {
-                    dot(Layout.today, fill: DS.Colors.leaf, ring: DS.Colors.card)
-                        .position(place(mark, in: proxy.size))
+                    TrendDot(kind: .today, color: DS.Colors.leaf)
+                        .position(scale.place(mark, in: proxy.size))
                 }
             }
         }
         .frame(height: Self.height)
     }
+}
 
-    private func dot(_ side: CGFloat, fill: Color, ring: Color) -> some View {
+struct TrendDot: View {
+    enum Kind {
+        case today, end
+    }
+
+    let kind: Kind
+    let color: Color
+
+    var body: some View {
         Circle()
-            .fill(fill)
-            .strokeBorder(ring, lineWidth: 2.5)
+            .fill(kind == .today ? color : DS.Colors.background)
+            .strokeBorder(kind == .today ? DS.Colors.card : color, lineWidth: 2.5)
             .frame(width: side, height: side)
     }
 
-    private func place(_ point: BalancePoint, in size: CGSize) -> CGPoint {
-        CGPoint(x: scale.x(point.day) * size.width, y: scale.y(point.valueMinor) * size.height)
-    }
+    private var side: CGFloat { kind == .today ? 14 : 10 }
 }
 
 struct TrendLabels: View {
@@ -160,7 +172,7 @@ struct TrendLabels: View {
                         .font(DS.Font.role(.caption).weight(.semibold))
                         .foregroundStyle(DS.Colors.textPrimary)
                         .fixedSize()
-                        .alignmentGuide(.leading) { $0.width * anchor - today * proxy.size.width }
+                        .alignmentGuide(.leading) { min(-DS.Spacing.m, $0.width * anchor - today * proxy.size.width) }
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
@@ -205,10 +217,6 @@ struct AccountTrend: View {
 
     @State private var selectedDay: Date?
 
-    private enum Layout {
-        static let panel: CGFloat = 168
-    }
-
     private var selected: HomeBalanceModel.BalanceTip? {
         selectedDay.flatMap { day in tips.first { $0.day == day } }
     }
@@ -222,31 +230,7 @@ struct AccountTrend: View {
                 scale: scale
             )
             .overlay {
-                GeometryReader { proxy in
-                    Color.clear
-                        .contentShape(Rectangle())
-                        .gesture(ChartScrubGesture(
-                            start: .hold,
-                            onChange: {
-                                isHeld = true
-                                select(at: $0.x / max(1, proxy.size.width), scale: scale)
-                            },
-                            onEnd: {
-                                isHeld = false
-                                selectedDay = nil
-                            }
-                        ))
-                    if let selected {
-                        panel(selected)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(width: Layout.panel, height: 0, alignment: .bottom)
-                            .offset(
-                                x: panelX(scale.x(selected.day), width: proxy.size.width),
-                                y: scale.y(selected.valueMinor) * proxy.size.height - DS.Spacing.m
-                            )
-                            .allowsHitTesting(false)
-                    }
-                }
+                TrendReader(tips: tips, scale: scale, total: "Balance", selectedDay: $selectedDay, isHeld: $isHeld)
             }
             TrendLabels(start: Formatters.dayMonth(scale.days.lowerBound))
         }
@@ -255,31 +239,77 @@ struct AccountTrend: View {
         .accessibilityLabel("Balance over the last days")
         .accessibilityValue(spokenValue)
         .accessibilityHint("Swipe up or down to walk the balance day by day")
-        .accessibilityAdjustableAction(step)
+        .accessibilityAdjustableAction { selectedDay = TrendReader.next(after: selectedDay, in: tips, $0) }
     }
 
-    private func select(at share: CGFloat, scale: TrendScale) {
+    private var spokenValue: String {
+        guard let selected else { return tips.last?.balanceText ?? "" }
+        return "\(selected.dayTitle), \(selected.balanceText), that day \(selected.changeText)"
+    }
+}
+
+struct TrendReader: View {
+    let tips: [HomeBalanceModel.BalanceTip]
+    let scale: TrendScale
+    let total: String
+    @Binding var selectedDay: Date?
+    @Binding var isHeld: Bool
+
+    private enum Layout {
+        static let panel: CGFloat = 168
+    }
+
+    private var selected: HomeBalanceModel.BalanceTip? {
+        selectedDay.flatMap { day in tips.first { $0.day == day } }
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            Color.clear
+                .contentShape(Rectangle())
+                .gesture(ChartScrubGesture(
+                    start: .hold,
+                    onChange: {
+                        isHeld = true
+                        select(at: $0.x / max(1, proxy.size.width))
+                    },
+                    onEnd: {
+                        isHeld = false
+                        selectedDay = nil
+                    }
+                ))
+            if let selected {
+                panel(selected)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: Layout.panel, height: 0, alignment: .bottom)
+                    .offset(
+                        x: panelX(scale.x(selected.day), width: proxy.size.width),
+                        y: scale.y(selected.valueMinor) * proxy.size.height - DS.Spacing.m
+                    )
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+
+    static func next(
+        after day: Date?, in tips: [HomeBalanceModel.BalanceTip], _ direction: AccessibilityAdjustmentDirection
+    ) -> Date? {
+        guard !tips.isEmpty else { return nil }
+        let current = day.flatMap { day in tips.firstIndex { $0.day == day } } ?? tips.count - 1
+        switch direction {
+        case .increment: return tips[min(current + 1, tips.count - 1)].day
+        case .decrement: return tips[max(current - 1, 0)].day
+        @unknown default: return day
+        }
+    }
+
+    private func select(at share: CGFloat) {
         if selectedDay == nil { HapticsEngine.shared.prepare() }
         guard let nearest = tips.min(by: {
             abs(scale.x($0.day) - share) < abs(scale.x($1.day) - share)
         }), nearest.day != selectedDay else { return }
         if selectedDay != nil { HapticsEngine.shared.keyTap() }
         selectedDay = nearest.day
-    }
-
-    private func step(_ direction: AccessibilityAdjustmentDirection) {
-        guard !tips.isEmpty else { return }
-        let current = selected.flatMap { tips.firstIndex(of: $0) } ?? tips.count - 1
-        switch direction {
-        case .increment: selectedDay = tips[min(current + 1, tips.count - 1)].day
-        case .decrement: selectedDay = tips[max(current - 1, 0)].day
-        @unknown default: break
-        }
-    }
-
-    private var spokenValue: String {
-        guard let selected else { return tips.last?.balanceText ?? "" }
-        return "\(selected.dayTitle), \(selected.balanceText), that day \(selected.changeText)"
     }
 
     private func panelX(_ share: CGFloat, width: CGFloat) -> CGFloat {
@@ -291,7 +321,7 @@ struct AccountTrend: View {
             Text(tip.dayTitle)
                 .foregroundStyle(DS.Colors.textSecondary)
             panelRow(title: "That day", value: tip.changeText)
-            panelRow(title: "Balance", value: tip.balanceText)
+            panelRow(title: total, value: tip.balanceText)
         }
         .font(DS.Font.role(.caption))
         .lineLimit(1)

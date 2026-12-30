@@ -1,6 +1,14 @@
 import SwiftUI
 
 struct BudgetsView: View {
+    let deps: AppDependencies
+
+    var body: some View {
+        BudgetsContent(deps: deps)
+    }
+}
+
+private struct BudgetsContent: View {
     @State private var viewModel: BudgetsViewModel
     private let deps: AppDependencies
 

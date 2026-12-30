@@ -53,6 +53,17 @@ final class AppSettingsTests: XCTestCase {
         )
     }
 
+    func testTheBudgetChartIsRememberedAndStartsAsALine() {
+        let settings = AppSettings.shared
+        let original = settings.budgetChart
+        defer { settings.budgetChart = original }
+
+        XCTAssertEqual(AppSettings.BudgetChart(stored: nil), .line)
+        XCTAssertEqual(AppSettings.BudgetChart(stored: "bars"), .line)
+        settings.budgetChart = .ring
+        XCTAssertEqual(AppSettings.BudgetChart(stored: UserDefaults.standard.string(forKey: "settings.budgetChart")), .ring)
+    }
+
     func testTextSizeDefaultsToStandardAndUnknownValuesFallBack() {
         XCTAssertEqual(AppSettings.TextSize(stored: nil), .standard)
         XCTAssertEqual(AppSettings.TextSize(stored: "not-a-size"), .standard)

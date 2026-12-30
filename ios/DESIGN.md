@@ -41,6 +41,15 @@ glossy category tiles that carry the colour. Home opens with one centred number.
 - **Budgets, top to bottom:** the period between two arrows, one ring with what is left
   inside, one line of text, then the budgets in groups: over the limit, faster than the
   month, on pace. An empty group is not shown.
+- **One budget, top to bottom:** the period between two arrows with a small switch at the end
+  of the row, one figure (what is left, or over by how much in `spent`), one line of text, the
+  chart, past months, operations. The light is the category colour. The switch turns the
+  chart into a line or a ring, both of the same height, and `AppSettings.budgetChart`
+  remembers the choice. It is not in Settings.
+- **The line of a budget:** `BudgetTrend` draws the spending to today and the forecast in dots
+  against a dashed limit. Only the part above the limit is `spent`. It names the day the
+  money runs out and the sum at the end. The forecast is the daily average without paid
+  bills plus the payments to come on their day. The first two days have no forecast.
 - **Payments to come:** money that is planned but not yet paid is an outline in the accent
   colour after the fill, on `PaceBar` and on the ring. The amount left still contains it,
   the amount for a day does not.

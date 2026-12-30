@@ -252,15 +252,75 @@ final class BudgetEngineTests: XCTestCase {
         XCTAssertEqual(summary.ratio, 65000.0 / 120_000.0, accuracy: 0.0001)
     }
 
-    private func series(_ budget: Budget, _ transactions: [Transaction], today: Int) -> BudgetEngine.Series {
+    private func series(
+        _ budget: Budget, _ transactions: [Transaction], today: Int, planned: [PlannedExpense] = []
+    ) -> BudgetEngine.Series {
         BudgetEngine.series(
             budget: budget,
             transactions: transactions,
             categories: categories,
             range: january,
             now: date(today),
-            calendar: calendar
+            calendar: calendar,
+            planned: planned
         )
+    }
+
+    func testTheForecastAddsPaymentsToComeOnTheirDay() {
+        var bill = expense(200, category: food, day: 2)
+        bill.recurringRuleId = UUID()
+        let result = series(
+            budget(food, limit: 1000), [bill, expense(100, category: food, day: 1)], today: 10,
+            planned: [
+                PlannedExpense(money: Money(amountMinor: 50_00, currency: pln), categoryId: coffee, date: date(20)),
+                PlannedExpense(money: Money(amountMinor: 70_00, currency: pln), categoryId: food, date: date(10)),
+                PlannedExpense(money: Money(amountMinor: 900_00, currency: pln), categoryId: transport, date: date(20)),
+            ]
+        )
+
+        XCTAssertEqual(result.perDayMinor, 10_00, "A paid bill is not a daily habit")
+        XCTAssertEqual(result.forecast[1].valueMinor, 300_00 + 10_00 + 70_00, "A payment due today is still to come")
+        XCTAssertEqual(result.forecast[9].valueMinor, 300_00 + 90_00 + 70_00)
+        XCTAssertEqual(result.forecast[10].valueMinor, 300_00 + 100_00 + 120_00)
+        XCTAssertEqual(result.projectedMinor, 300_00 + 210_00 + 120_00)
+        XCTAssertEqual(result.forecast.last?.valueMinor, result.projectedMinor)
+    }
+
+    func testAnOperationDatedAheadIsPartOfTheForecast() {
+        let result = series(
+            budget(food, limit: 1000),
+            [expense(100, category: food, day: 1), expense(300, category: food, day: 20)], today: 10
+        )
+
+        XCTAssertEqual(result.actual.last?.valueMinor, 100_00)
+        XCTAssertEqual(result.perDayMinor, 10_00)
+        XCTAssertEqual(result.projectedMinor, 100_00 + 300_00 + 210_00)
+        XCTAssertEqual(result.forecast.last?.valueMinor, result.projectedMinor)
+    }
+
+    func testTheDayTheLimitRunsOut() {
+        let spending = [expense(100, category: food, day: 1)]
+        func day(limit: Int) -> Date? { series(budget(food, limit: limit), spending, today: 10).runsOutOn }
+
+        XCTAssertEqual(day(limit: 150), calendar.startOfDay(for: date(15)))
+        XCTAssertEqual(day(limit: 155), calendar.startOfDay(for: date(16)))
+        XCTAssertNil(day(limit: 310), "Spending that ends exactly at the limit does not run out")
+        XCTAssertNil(day(limit: 100), "Nothing is left already")
+        XCTAssertNil(day(limit: 90), "It is already over")
+    }
+
+    func testTheFirstDaysMakeNoForecast() {
+        let spending = [expense(100, category: food, day: 1)]
+        XCTAssertTrue(series(budget(food, limit: 1000), spending, today: 2).forecast.isEmpty)
+        XCTAssertNil(series(budget(food, limit: 1000), spending, today: 2).runsOutOn)
+        XCTAssertFalse(series(budget(food, limit: 1000), spending, today: 3).forecast.isEmpty)
+    }
+
+    func testTheLineCrossesTheLimitBetweenTwoDays() throws {
+        let points = [(1, 0), (2, 100), (3, 300)].map { BalancePoint(day: date($0.0), valueMinor: $0.1) }
+        let scale = TrendScale(days: date(1)...date(3), balances: 0...300)
+        XCTAssertEqual(try XCTUnwrap(scale.crossing(200, in: points)), 0.75, accuracy: 0.001)
+        XCTAssertNil(scale.crossing(301, in: points))
     }
 
     func testActualAccumulatesDayByDay() {
