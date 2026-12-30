@@ -49,7 +49,7 @@ final class BudgetDetailViewModel {
     var showForm = false
     private(set) var isDeleted = false
 
-    private(set) var periodOffset = 0
+    private(set) var periodOffset: Int
     private let budgetId: UUID
     private let deps: AppDependencies
     private let settings: AppSettings
@@ -58,9 +58,11 @@ final class BudgetDetailViewModel {
     init(
         budgetId: UUID,
         deps: AppDependencies,
+        periodOffset: Int = 0,
         settings injectedSettings: AppSettings? = nil
     ) {
         self.budgetId = budgetId
+        self.periodOffset = periodOffset
         self.deps = deps
         self.settings = injectedSettings ?? .shared
     }

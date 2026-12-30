@@ -14,6 +14,12 @@ enum Formatters {
         f.dateFormat = "MMM d"
         return f
     }()
+    private static let shortMonth: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US")
+        f.dateFormat = "LLL"
+        return f
+    }()
     private static let weekday: DateFormatter = {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US")
@@ -87,6 +93,7 @@ enum Formatters {
     }
 
     static func shortDate(_ date: Date) -> String { shortDate.string(from: date) }
+    static func shortMonth(_ date: Date) -> String { shortMonth.string(from: date) }
     static func weekday(_ date: Date) -> String { weekday.string(from: date) }
     static func dayNumber(_ date: Date) -> String { dayNumber.string(from: date) }
     static func dayMonth(_ date: Date) -> String { dayMonth.string(from: date) }

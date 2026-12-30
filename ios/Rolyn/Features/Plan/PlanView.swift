@@ -217,6 +217,7 @@ struct PlanView: View {
 
     private var budgetForm: some View {
         BudgetFormView(
+            deps: deps,
             targets: budgets.availableTargets,
             currency: budgets.currency,
             editing: nil,

@@ -19,7 +19,7 @@ enum DS {
         }
 
         enum Role {
-            case entry, hero, key, title, headline, amount, body, label, caption, tag
+            case entry, hero, gauge, key, title, headline, amount, body, label, caption, tag
         }
 
         @MainActor
@@ -27,6 +27,7 @@ enum DS {
             switch role {
             case .entry: system(size: 64, weight: .bold, design: .rounded)
             case .hero: system(size: Size.heroAmount, weight: .bold, design: .rounded)
+            case .gauge: system(size: 36, weight: .bold, design: .rounded)
             case .key: system(size: 24, weight: .semibold, design: .rounded)
             case .title: system(size: 20, weight: .semibold)
             case .headline: system(size: 17, weight: .semibold)
@@ -150,6 +151,7 @@ enum DS {
         static let key: CGFloat = 48
         static let compactKey: CGFloat = 40
         static let budgetRing: CGFloat = 60
+        static let heroRing: CGFloat = 224
         static let bar: CGFloat = 8
         static let heroBar: CGFloat = 12
         static let floatingAction: CGFloat = 58

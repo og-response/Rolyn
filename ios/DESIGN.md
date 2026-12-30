@@ -38,6 +38,12 @@ glossy category tiles that carry the colour. Home opens with one centred number.
   category colour.
 - **Plan, top to bottom:** what is left in budgets, the bar of the month, the three fullest
   budgets, the payments left this month, the loan. Without budgets the payments lead.
+- **Budgets, top to bottom:** the period between two arrows, one ring with what is left
+  inside, one line of text, then the budgets in groups: over the limit, faster than the
+  month, on pace. An empty group is not shown.
+- **Payments to come:** money that is planned but not yet paid is an outline in the accent
+  colour after the fill, on `PaceBar` and on the ring. The amount left still contains it,
+  the amount for a day does not.
 - **`PaceBar`:** the fill is money and the tick is today, so a fill past the tick means
   spending too fast. Past the limit it follows the ring: `spentTrack` and a second lap in
   `spent`, no tick. "Today" is written once, over the bar of the hero.
@@ -80,7 +86,7 @@ glossy category tiles that carry the colour. Home opens with one centred number.
   `l` 24, `xl` 32, and nothing between them.
   New value → add a named token. Rolyn code has no comments, so the name says where it is used.
 - **Type scale:** new and reworked screens use `DS.Font.role(_:)`: `entry` 64 and `hero`
-  52 bold rounded, `key` 24 and `title` 20 semibold, `headline` 17 semibold, `amount` 17 semibold rounded, `body` 17,
+  52 bold rounded, `key` 24 and `title` 20 semibold, `gauge` 36 bold rounded (the figure inside a ring), `headline` 17 semibold, `amount` 17 semibold rounded, `body` 17,
   `label` 15 semibold, `caption` 13, `tag` 11 medium. A new size is a new role.
 - **Type:** elsewhere `DS.Font.system(size:weight:design:)` only. Default design uses the
   in-app `AppFont` (`Core/AppFont.swift`; default SF Pro). `.rounded` for figures;

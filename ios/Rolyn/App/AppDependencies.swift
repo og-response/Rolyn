@@ -567,6 +567,29 @@ final class AppDependencies {
         }.value
     }
 
+    func spendingHistory(currency: Currency, settings: AppSettings? = nil) async throws -> SpendingHistory {
+        let settings = settings ?? .shared
+        let scope = try await activeScope(settings: settings)
+        let period = settings.periodSettings
+        let now = clock.now
+        let ranges = (1 - SpendingHistory.monthCount...0).map {
+            StatsPeriod.thisMonth.range(offset: $0, now: now, settings: period)
+        }
+        guard let first = ranges.first, let last = ranges.last else { return SpendingHistory() }
+        async let categoriesRequest = categories.all(workspaceId: scope.workspace.id)
+        async let transactionsRequest = transactions.inRange(
+            first.lowerBound...last.upperBound, accountIds: scope.accounts.map(\.id)
+        )
+        let (categories, transactions) = try await (categoriesRequest, transactionsRequest)
+        let rates = totalRates(settings: settings)
+        return await Task.detached(priority: .userInitiated) {
+            SpendingHistory(
+                ranges: ranges, transactions: transactions, categories: categories,
+                currency: currency, calendar: period.calendar(), rates: rates
+            )
+        }.value
+    }
+
     func saveBudget(
         id: UUID?, workspaceId: UUID, categoryId: UUID, limit: Money, rollsOver: Bool, settings: AppSettings
     ) async throws {

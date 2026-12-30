@@ -8,9 +8,11 @@ struct BudgetDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(budgetId: UUID, deps: AppDependencies) {
+    init(budgetId: UUID, deps: AppDependencies, periodOffset: Int = 0) {
         self.deps = deps
-        _viewModel = State(initialValue: BudgetDetailViewModel(budgetId: budgetId, deps: deps))
+        _viewModel = State(initialValue: BudgetDetailViewModel(
+            budgetId: budgetId, deps: deps, periodOffset: periodOffset
+        ))
     }
 
     var body: some View {
@@ -47,6 +49,7 @@ struct BudgetDetailView: View {
         }
         .sheet(isPresented: $viewModel.showForm) {
             BudgetFormView(
+                deps: deps,
                 targets: viewModel.editableTargets,
                 currency: viewModel.currentCurrency,
                 editing: viewModel.budget,

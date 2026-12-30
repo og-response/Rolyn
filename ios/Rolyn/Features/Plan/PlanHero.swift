@@ -35,6 +35,7 @@ struct PlanPace: View {
             PaceBar(
                 ratio: overview.ratio,
                 overshoot: overview.overshoot,
+                dueRatio: overview.dueRatio,
                 isOver: overview.isOver,
                 pace: pace,
                 height: DS.Size.heroBar

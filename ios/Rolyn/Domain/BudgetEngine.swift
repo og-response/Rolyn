@@ -19,11 +19,14 @@ enum BudgetEngine {
         let paceRatio: Double
         let status: Status
         let dailyAllowanceMinor: Int
+        var dueMinor = 0
+        var dueDates: [Date] = []
         var isNested = false
 
         var limitMinor: Int { budget.spendableMinor }
         var remainingMinor: Int { Money.saturatedSubtract(limitMinor, spentMinor) }
         var overshootRatio: Double { BudgetEngine.overshoot(spent: spentMinor, limit: limitMinor) }
+        var dueRatio: Double { BudgetEngine.dueRatio(spent: spentMinor, due: dueMinor, limit: limitMinor) }
         var isOver: Bool { status == .over }
         var isAheadOfPace: Bool { ratio > paceRatio }
     }
@@ -32,8 +35,11 @@ enum BudgetEngine {
         var limitMinor: Int
         var spentMinor: Int
         var overCount: Int
+        var dueMinor = 0
 
         var remainingMinor: Int { Money.saturatedSubtract(limitMinor, spentMinor) }
+        var freeMinor: Int { Money.saturatedSubtract(remainingMinor, dueMinor) }
+        var dueRatio: Double { BudgetEngine.dueRatio(spent: spentMinor, due: dueMinor, limit: limitMinor) }
         var ratio: Double {
             limitMinor > 0 ? Double(spentMinor) / Double(limitMinor) : 0
         }
@@ -47,7 +53,8 @@ enum BudgetEngine {
         range: ClosedRange<Date>,
         now: Date,
         calendar: Calendar = .current,
-        rates: ExchangeRateTable = .empty
+        rates: ExchangeRateTable = .empty,
+        planned: [PlannedExpense] = []
     ) -> [Progress] {
         guard !budgets.isEmpty else { return [] }
 
@@ -69,13 +76,22 @@ enum BudgetEngine {
             let limit = budget.spendableMinor
             let ratio = ratio(spent: spent, limit: limit)
             let own = covered[budget.id] ?? []
+            let due = planned.compactMap { expense -> (minor: Int, date: Date)? in
+                guard own.contains(expense.categoryId ?? Category.uncategorizedId),
+                      let money = rates.convert(expense.money, to: budget.limit.currency, on: nil, calendar: calendar)
+                else { return nil }
+                return (money.magnitudeMinor, expense.date)
+            }
+            let dueMinor = due.reduce(0) { Money.saturatedAdd($0, $1.minor) }
             return Progress(
                 budget: budget,
                 spentMinor: spent,
                 ratio: ratio,
                 paceRatio: pace,
                 status: status(ratio: ratio, pace: pace),
-                dailyAllowanceMinor: max(0, limit - spent) / daysLeft,
+                dailyAllowanceMinor: max(0, Money.saturatedSubtract(limit - spent, dueMinor)) / daysLeft,
+                dueMinor: dueMinor,
+                dueDates: due.map(\.date),
                 isNested: covered.values.contains { own.isStrictSubset(of: $0) }
             )
         }
@@ -89,12 +105,16 @@ enum BudgetEngine {
         return Summary(
             limitMinor: outer.reduce(0) { Money.saturatedAdd($0, $1.limitMinor) },
             spentMinor: outer.reduce(0) { Money.saturatedAdd($0, $1.spentMinor) },
-            overCount: progress.filter(\.isOver).count
+            overCount: progress.filter(\.isOver).count,
+            dueMinor: outer.reduce(0) { Money.saturatedAdd($0, $1.dueMinor) }
         )
     }
 
     static func coveredCategoryIds(_ budget: Budget, categories: [Category]) -> Set<UUID> {
-        let target = budget.categoryId
+        coveredCategoryIds(budget.categoryId, categories: categories)
+    }
+
+    static func coveredCategoryIds(_ target: UUID, categories: [Category]) -> Set<UUID> {
         let direct = Set(categories.filter {
             $0.id == target || $0.parentId == target || ($0.parentId == nil && $0.group?.id == target)
         }.map(\.id))
@@ -222,6 +242,10 @@ enum BudgetEngine {
     private static func overshoot(spent: Int, limit: Int) -> Double {
         guard limit > 0 else { return spent > 0 ? 1 : 0 }
         return min(1, max(0, ratio(spent: spent, limit: limit) - 1))
+    }
+
+    private static func dueRatio(spent: Int, due: Int, limit: Int) -> Double {
+        due > 0 ? min(1, max(0, ratio(spent: Money.saturatedAdd(spent, due), limit: limit))) : 0
     }
 
     private static func ratio(spent: Int, limit: Int) -> Double {

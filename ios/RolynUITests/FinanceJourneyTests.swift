@@ -109,10 +109,26 @@ final class FinanceJourneyTests: XCTestCase {
         let categoryName = food.label
         tap(food)
         for key in ["4", "0", "0"] { tap(app.buttons[key]) }
+        let limit = app.otherElements["budget.limit"].exists ? app.otherElements["budget.limit"] : app.staticTexts["budget.limit"]
+        tap(app.buttons["Raise the limit"])
+        XCTAssertTrue((limit.value as? String ?? "").contains("410"), "A step up from 400 should be 410")
+        tap(app.buttons["Lower the limit"])
+        XCTAssertTrue((limit.value as? String ?? "").contains("400"))
+        attach("demo-budget-form")
         tap(app.buttons["Save"])
         let savedBudget = app.staticTexts[categoryName].firstMatch
         XCTAssertTrue(savedBudget.waitForExistence(timeout: 8))
         attach("demo-budgets")
+        let period = app.staticTexts["budgets.period"]
+        let month = period.label
+        XCTAssertFalse(app.buttons["Next month"].isEnabled, "There is nothing after the current month")
+        tap(app.buttons["Previous month"])
+        XCTAssertTrue(app.staticTexts["Within the limit"].waitForExistence(timeout: 5))
+        XCTAssertNotEqual(period.label, month)
+        attach("demo-budgets-previous")
+        tap(app.buttons["Next month"])
+        XCTAssertTrue(app.staticTexts["On pace"].waitForExistence(timeout: 5))
+        XCTAssertEqual(period.label, month)
         tap(savedBudget)
         XCTAssertTrue(app.navigationBars[categoryName].waitForExistence(timeout: 5))
         attach("demo-budget-detail")

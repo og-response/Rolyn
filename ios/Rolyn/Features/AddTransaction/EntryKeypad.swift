@@ -8,10 +8,12 @@ struct EntryKeypad: View, @MainActor Equatable {
 
     let keyHeight: CGFloat
     let decimalSeparator: String
+    var hasOperations = true
     let onKey: (Key) -> Void
 
     static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.keyHeight == rhs.keyHeight && lhs.decimalSeparator == rhs.decimalSeparator
+            && lhs.hasOperations == rhs.hasOperations
     }
 
     private static let rows: [[Key]] = [
@@ -20,12 +22,15 @@ struct EntryKeypad: View, @MainActor Equatable {
         [.digit(7), .digit(8), .digit(9), .operation(.subtract)],
         [.comma, .digit(0), .backspace, .operation(.add)],
     ]
+    private static let digitColumns = 3
+
+    private var columns: Int { hasOperations ? Self.digitColumns + 1 : Self.digitColumns }
 
     var body: some View {
         VStack(spacing: DS.Spacing.s) {
             ForEach(Self.rows, id: \.self) { row in
                 HStack(spacing: DS.Spacing.s) {
-                    ForEach(row, id: \.self) { key in
+                    ForEach(row.prefix(columns), id: \.self) { key in
                         EntryKeyButton(key: key, decimalSeparator: decimalSeparator) {
                             onKey(key)
                             HapticsEngine.shared.keyTap()
@@ -40,8 +45,12 @@ struct EntryKeypad: View, @MainActor Equatable {
 
     private var plates: some View {
         ZStack {
-            Color.clear.dsSurface(in: KeyPlates(columns: 0..<3), fill: DS.Colors.keypadKey)
-            KeyPlates(columns: 3..<4).fill(DS.Colors.keypadOp)
+            Color.clear.dsSurface(
+                in: KeyPlates(columns: 0..<Self.digitColumns, count: columns), fill: DS.Colors.keypadKey
+            )
+            if hasOperations {
+                KeyPlates(columns: Self.digitColumns..<columns, count: columns).fill(DS.Colors.keypadOp)
+            }
         }
         .accessibilityHidden(true)
     }
@@ -49,11 +58,12 @@ struct EntryKeypad: View, @MainActor Equatable {
 
 private struct KeyPlates: InsettableShape {
     let columns: Range<Int>
+    let count: Int
     var inset: CGFloat = 0
 
     func path(in rect: CGRect) -> Path {
         let gap = DS.Spacing.s
-        let width = (rect.width - gap * 3) / 4, height = (rect.height - gap * 3) / 4
+        let width = (rect.width - gap * CGFloat(count - 1)) / CGFloat(count), height = (rect.height - gap * 3) / 4
         var path = Path()
         for column in columns {
             for row in 0..<4 {
@@ -71,7 +81,7 @@ private struct KeyPlates: InsettableShape {
     }
 
     func inset(by amount: CGFloat) -> KeyPlates {
-        KeyPlates(columns: columns, inset: inset + amount)
+        KeyPlates(columns: columns, count: count, inset: inset + amount)
     }
 }
 
