@@ -1,0 +1,51 @@
+# macOS
+.DS_Store
+._*
+
+# Build output
+build/
+*.log
+
+# Secrets / local config
+.env
+.env.local
+.env.*
+!.env.example
+*.p8
+*.p12
+*.pfx
+*.pem
+*.key
+*.keystore
+*.mobileprovision
+*.xcarchive/
+*.ckdb
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+*.store
+*.store-wal
+*.store-shm
+.claude/
+.idea/
+__pycache__/
+*.py[cod]
+*.iml
+
+# Local exported shortcut artifacts
+ios/Tools/apple-pay-shortcut/
+**/.env
+**/.env.local
+
+# Logos of other companies, see ios/BRAND_CATALOG.md
+ios/Rolyn/Resources/BrandLogos/
+
+# Pinned CLDR sources, downloaded by ios/Tools/fetch-cldr-sources.py
+ios/Tools/vendor/cldr-json/cldr-json/
+
+# Generated and local-only release artifacts
+ios/Tools/Release/*.xcarchive/
+ios/Tools/Release/*.ipa

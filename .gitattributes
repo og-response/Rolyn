@@ -1,0 +1,5 @@
+# The shortcut and CLDR checks compare SHA-256 of files, so line endings must not change.
+* text=auto eol=lf
+*.shortcut binary
+*.png binary
+*.ttf binary
