@@ -7,6 +7,7 @@ Read what belongs to the part you change:
 - Shared workspaces and CloudKit: `ios/SHARING.md`.
 - Brands and logos: `ios/BRAND_CATALOG.md`.
 - Release: `ios/TESTFLIGHT.md`. Generated files: `ios/Tools/REPRODUCIBILITY.md`.
+- Pictures of the README: `ios/Tools/readme-pictures.py`, taken by `ReadmePicturesTests` with the invented records of `DemoData.swift`.
 
 Use only invented names, amounts and shops in code, tests, documents and pictures.
 
