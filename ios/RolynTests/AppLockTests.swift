@@ -6,6 +6,7 @@ final class AppLockTests: XCTestCase {
     private let t0 = Date(timeIntervalSince1970: 1_753_000_000)
 
     // The Face ID sheet is on screen until `reply` is called, like the real one.
+    @MainActor
     private final class Prompt {
         private(set) var shown = 0
         private var pending: CheckedContinuation<Bool, Error>?
@@ -27,8 +28,9 @@ final class AppLockTests: XCTestCase {
 
     private struct Rejected: Error {}
 
-    private func makeLock(enabled: Bool = true, prompt: Prompt = Prompt()) -> (AppLock, Prompt) {
-        (AppLock(isEnabled: { enabled }, authenticate: { try await prompt.ask() }), prompt)
+    private func makeLock(enabled: Bool = true) -> (AppLock, Prompt) {
+        let prompt = Prompt()
+        return (AppLock(isEnabled: { enabled }, authenticate: { try await prompt.ask() }), prompt)
     }
 
     private func unlockWithPrompt(_ lock: AppLock, _ prompt: Prompt, whileShown: () -> Void) async {
