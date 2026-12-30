@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CKSharingSupported</key>
+    <true/>
+    <key>NSUbiquitousContainers</key>
+    <dict>
+        <!-- Xcode fills $(…) only in values, so project.yml defines this key for the preprocessor. -->
+        <key>ICLOUD_CONTAINER_ID</key>
+        <dict>
+            <key>NSUbiquitousContainerIsDocumentScopePublic</key>
+            <true/>
+            <key>NSUbiquitousContainerName</key>
+            <string>Rolyn</string>
+            <key>NSUbiquitousContainerSupportedFolderLevels</key>
+            <string>None</string>
+        </dict>
+    </dict>
+    <key>UTExportedTypeDeclarations</key>
+    <array>
+        <dict>
+            <key>UTTypeIdentifier</key>
+            <string>com.ostinos.rolyn.backup</string>
+            <key>UTTypeDescription</key>
+            <string>Rolyn Backup</string>
+            <key>UTTypeConformsTo</key>
+            <array><string>public.json</string></array>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array><string>rolynbackup</string></array>
+            </dict>
+        </dict>
+        <dict>
+            <key>UTTypeIdentifier</key>
+            <string>com.ostinos.rolyn.export</string>
+            <key>UTTypeDescription</key>
+            <string>Encrypted Rolyn Export</string>
+            <key>UTTypeConformsTo</key>
+            <array><string>public.data</string></array>
+            <key>UTTypeTagSpecification</key>
+            <dict>
+                <key>public.filename-extension</key>
+                <array><string>rolynexport</string></array>
+            </dict>
+        </dict>
+    </array>
+    <key>UIBackgroundModes</key>
+    <array><string>remote-notification</string></array>
+    <key>UIAppFonts</key>
+    <array>
+        <string>Manrope-Variable.ttf</string>
+        <string>GolosText-Variable.ttf</string>
+        <string>Rubik-Variable.ttf</string>
+        <string>Inter-Variable.ttf</string>
+        <string>Onest-Variable.ttf</string>
+        <string>Geologica-Variable.ttf</string>
+        <string>Nunito-Variable.ttf</string>
+        <string>IBMPlexSans-Variable.ttf</string>
+        <string>SourceSerif4-Variable.ttf</string>
+        <string>JetBrainsMono-Variable.ttf</string>
+    </array>
+	<!-- Injected at generation time from .env.local; empty turns logo lookup off.
+	     Xcode only merges INFOPLIST_KEY_* for keys it knows, so custom ones need this file. -->
+	<key>LOGO_SERVER_HOST</key>
+	<string>$(LOGO_SERVER_HOST)</string>
+	<key>LOGO_SERVER_ANON_KEY</key>
+	<string>$(LOGO_SERVER_ANON_KEY)</string>
+	<key>REVENUECAT_API_KEY</key>
+	<string>$(REVENUECAT_API_KEY)</string>
+	<!-- Set only in the Debug configuration, so a release never carries the Test Store key. -->
+	<key>REVENUECAT_TEST_KEY</key>
+	<string>$(REVENUECAT_TEST_KEY)</string>
+	<!-- Set at generation time, see ios/.env.example. -->
+	<key>APP_BUNDLE_ID</key>
+	<string>$(APP_BUNDLE_ID)</string>
+</dict>
+</plist>

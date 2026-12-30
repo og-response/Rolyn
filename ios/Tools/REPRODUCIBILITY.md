@@ -1,5 +1,20 @@
 # Reproducible release inputs
 
+## XcodeGen
+
+`Tools/generate-project.sh` is the only supported project-generation entry
+point. It checks the exact version in `.xcodegen-version` before invoking
+XcodeGen. Installation remains external to the repository; generation fails
+instead of accepting a different version.
+
+The generated `.xcodeproj` is ignored, but `.gitignore` explicitly allows the
+app SwiftPM lockfile at
+`Rolyn.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved` so a
+real dependency graph cannot become an invisible local-only pin.
+
+After a package change in `project.yml`, regenerate with the pinned wrapper and
+review the new lockfile together with that change.
+
 ## Unicode CLDR emoji annotations
 
 The keyword table is generated from the CLDR emoji annotations for the European
