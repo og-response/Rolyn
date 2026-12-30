@@ -59,6 +59,13 @@ targets:
       - package: RevenueCat
         product: RevenueCatUI
       - sdk: libsqlite3.tbd
+      - target: RolynMenuBar
+        platformFilter: macOS
+        link: false
+        embed: true
+        codeSign: true
+        copy:
+          destination: plugins
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID)
@@ -95,6 +102,23 @@ targets:
       configs:
         Debug:
           REVENUECAT_TEST_KEY: ${REVENUECAT_TEST_KEY}
+  RolynMenuBar:
+    type: bundle
+    platform: macOS
+    sources:
+      - path: RolynMenuBar
+      - path: Rolyn/Core/MenuBarBridge.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).menubar
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: Apple Development
+        DEVELOPMENT_TEAM: ${DEVELOPMENT_TEAM}
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_NSPrincipalClass: RolynMenuBarPlugin
+        INFOPLIST_KEY_CFBundleVersion: "1"
+        INFOPLIST_KEY_CFBundleShortVersionString: "1.1"
+        SKIP_INSTALL: YES
   RolynTests:
     type: bundle.unit-test
     platform: auto
