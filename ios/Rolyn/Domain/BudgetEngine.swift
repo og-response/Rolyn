@@ -23,6 +23,10 @@ enum BudgetEngine {
 
         var limitMinor: Int { budget.spendableMinor }
         var remainingMinor: Int { Money.saturatedSubtract(limitMinor, spentMinor) }
+        var overshootRatio: Double {
+            guard limitMinor > 0 else { return spentMinor > 0 ? 1 : 0 }
+            return min(1, max(0, ratio - 1))
+        }
         var isOver: Bool { status == .over }
         var isAheadOfPace: Bool { ratio > paceRatio }
     }

@@ -74,6 +74,7 @@ final class HomeViewModel {
         var percentText: String
         var leftText: String
         var isOver: Bool
+        var overshoot: Double
     }
 
     enum Route: Identifiable, Hashable {
@@ -622,7 +623,8 @@ final class HomeViewModel {
                 ratio: min(1, max(0, item.ratio)),
                 percentText: percent(item.ratio),
                 leftText: Formatters.wholeMoney(minor: item.remainingMinor, currency: item.budget.limit.currency),
-                isOver: item.remainingMinor < 0
+                isOver: item.remainingMinor < 0,
+                overshoot: item.overshootRatio
             )
         }
     }

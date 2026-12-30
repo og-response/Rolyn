@@ -310,6 +310,18 @@ final class BudgetEngineTests: XCTestCase {
         XCTAssertEqual(result.actual.last?.valueMinor, 5000)
     }
 
+    func testOvershootMeasuresOnlyTheSpendingPastTheLimit() {
+        func overshoot(limit: Int, spent: Int) -> Double? {
+            progress([budget(food, limit: limit)], [expense(spent, category: food, day: 5)], today: 10).first?.overshootRatio
+        }
+
+        XCTAssertEqual(overshoot(limit: 100, spent: 40), 0)
+        XCTAssertEqual(overshoot(limit: 100, spent: 100), 0)
+        XCTAssertEqual(overshoot(limit: 100, spent: 125) ?? 0, 0.25, accuracy: 0.001)
+        XCTAssertEqual(overshoot(limit: 100, spent: 900), 1)
+        XCTAssertEqual(overshoot(limit: 0, spent: 10), 1)
+    }
+
     func testNoBudgetsGiveNoProgress() {
         XCTAssertTrue(progress([], [expense(10, category: food, day: 5)], today: 10).isEmpty)
         XCTAssertEqual(BudgetEngine.summary([]).limitMinor, 0)

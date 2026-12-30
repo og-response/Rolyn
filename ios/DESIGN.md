@@ -33,7 +33,9 @@ glossy category tiles that carry the colour. Home opens with one centred number.
   account when one account is open.
 - **Home, top to bottom:** one figure, one line of text under it, the trend, accounts,
   operations to review, budgets, the next payment, operations by day. Only the figure is
-  large. Budget rings colour the arc and the glyph and leave the inside plain.
+  large. A budget ring is the accent colour up to its limit. Past it the ring turns pale
+  `spent` and a second lap in full `spent` shows by how much. Only the glyph has the
+  category colour.
 - **Trend:** `TrendPlot` draws one line from the left edge of the screen: solid up to
   today, dotted after it, no axis. Three labels at most (start, today, end), and the ones
   that would touch are dropped. Hold to read a day.

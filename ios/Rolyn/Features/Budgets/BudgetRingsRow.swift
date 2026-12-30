@@ -7,14 +7,20 @@ struct BudgetRingsRow: View {
 
     private enum Layout {
         static let columns = 5
-        static let stroke: CGFloat = 4
-        static let icon: CGFloat = 48
+        static let stroke: CGFloat = 5
         static let smallestArc = 0.02
+        static let smallestText = 0.6
+        static let fullLapOpacity = 0.22
+    }
+
+    private var overText: String {
+        let count = rings.filter(\.isOver).count
+        return count == 0 ? "" : "\(count) over"
     }
 
     var body: some View {
         VStack(spacing: DS.Spacing.s) {
-            HomeSectionHeader(title: "Left in budgets")
+            HomeSectionHeader(title: "Left in budgets", detail: overText)
             row
                 .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
                 .dsSurfaceCard()
@@ -26,10 +32,10 @@ struct BudgetRingsRow: View {
     private var row: some View {
         if rings.count > Layout.columns {
             ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: DS.Spacing.xs) {
+                HStack(alignment: .top, spacing: 0) {
                     ForEach(rings) { ring in
                         button(ring)
-                            .containerRelativeFrame(.horizontal, count: Layout.columns, spacing: DS.Spacing.xs)
+                            .containerRelativeFrame(.horizontal, count: Layout.columns, spacing: 0)
                     }
                 }
             }
@@ -37,7 +43,7 @@ struct BudgetRingsRow: View {
             .contentMargins(.vertical, DS.Spacing.m, for: .scrollContent)
             .scrollIndicators(.hidden)
         } else {
-            HStack(alignment: .top, spacing: DS.Spacing.xs) {
+            HStack(alignment: .top, spacing: 0) {
                 ForEach(rings, content: button)
                 if rings.count < Layout.columns { addButton }
                 ForEach(rings.count + 1..<max(rings.count + 1, Layout.columns), id: \.self) { _ in
@@ -65,12 +71,15 @@ struct BudgetRingsRow: View {
         VStack(spacing: DS.Spacing.s) {
             ZStack {
                 Circle()
-                    .strokeBorder(DS.Colors.tray, lineWidth: Layout.stroke)
+                    .strokeBorder(
+                        ring.isOver ? DS.Colors.spent.opacity(Layout.fullLapOpacity) : DS.Colors.tray,
+                        lineWidth: Layout.stroke
+                    )
                 Circle()
                     .inset(by: Layout.stroke / 2)
-                    .trim(from: 0, to: max(Layout.smallestArc, ring.ratio))
+                    .trim(from: 0, to: max(Layout.smallestArc, ring.isOver ? ring.overshoot : ring.ratio))
                     .stroke(
-                        ring.isOver ? DS.Colors.spent : Color(hex: TileGloss(hex: ring.colorHex).bottom),
+                        ring.isOver ? DS.Colors.spent : DS.Colors.leaf,
                         style: StrokeStyle(lineWidth: Layout.stroke, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))
@@ -78,27 +87,35 @@ struct BudgetRingsRow: View {
                     imageData: ring.imageData,
                     icon: ring.icon,
                     colorHex: ring.colorHex,
-                    size: Layout.icon,
-                    cornerRadius: Layout.icon / 2,
+                    size: DS.Size.rowIcon,
+                    cornerRadius: DS.Size.rowIcon / 2,
                     isQuiet: true
                 )
             }
             .frame(width: DS.Size.budgetRing, height: DS.Size.budgetRing)
 
             VStack(spacing: 0) {
-                Text(ring.leftText)
-                    .font(DS.Font.role(.caption).weight(.semibold))
+                line(ring.leftText, role: .label)
                     .monospacedDigit()
                     .foregroundStyle(ring.isOver ? DS.Colors.spent : DS.Colors.textPrimary)
-                Text(ring.name)
-                    .font(DS.Font.role(.tag))
-                    .foregroundStyle(DS.Colors.textTertiary)
+                    .padding(.horizontal, DS.Spacing.xs)
+                line(ring.name, role: .tag)
+                    .foregroundStyle(DS.Colors.textSecondary)
             }
-            .lineLimit(1)
-            .minimumScaleFactor(0.65)
         }
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
+    }
+
+    private func line(_ text: String, role: DS.Font.Role) -> some View {
+        Text(verbatim: " ")
+            .frame(maxWidth: .infinity)
+            .overlay {
+                Text(text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(Layout.smallestText)
+            }
+            .font(DS.Font.role(role))
     }
 
     private var addButton: some View {
@@ -114,7 +131,7 @@ struct BudgetRingsRow: View {
                     .background(DS.Colors.tray, in: Circle())
                 Text("Budget")
                     .font(DS.Font.role(.tag))
-                    .foregroundStyle(DS.Colors.textTertiary)
+                    .foregroundStyle(DS.Colors.textSecondary)
                     .lineLimit(1)
             }
             .frame(maxWidth: .infinity)

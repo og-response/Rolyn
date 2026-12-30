@@ -148,7 +148,7 @@ enum DS {
         static let chip: CGFloat = 36
         static let key: CGFloat = 48
         static let compactKey: CGFloat = 40
-        static let budgetRing: CGFloat = 64
+        static let budgetRing: CGFloat = 60
         static let floatingAction: CGFloat = 58
         static let floatingVoice: CGFloat = 66
         static let floatingBarSpace = floatingVoice + Spacing.s * 3 + Spacing.m
