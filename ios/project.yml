@@ -135,6 +135,18 @@ targets:
     dependencies:
       - target: Rolyn
       - sdk: libsqlite3.tbd
+  RolynUITests:
+    type: bundle.ui-testing
+    platform: auto
+    supportedDestinations: [iOS, macCatalyst]
+    sources: [RolynUITests]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Rolyn
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).uitests
+    dependencies:
+      - target: Rolyn
   RolynWidget:
     type: app-extension
     platform: auto
@@ -186,9 +198,11 @@ schemes:
         Rolyn: all
         RolynWidget: [running, archiving]
         RolynTests: [testing]
+        RolynUITests: [testing]
     test:
       targets:
         - RolynTests
+        - RolynUITests
   RolynWidget:
     build:
       targets:

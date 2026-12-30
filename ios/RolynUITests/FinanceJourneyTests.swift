@@ -1,0 +1,183 @@
+import XCTest
+import UIKit
+
+@MainActor
+final class FinanceJourneyTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    func testDemoExpenseFlowsIntoThreeCycleReport() {
+        launch()
+        attach("demo-home-empty")
+        tap(app.buttons["Add transaction"])
+        attach("demo-expense-entry")
+        for key in ["4", "2", "7"] { tap(app.buttons[key]) }
+        tap(app.buttons["add.save"])
+        tap(app.buttons["Statistics"])
+        attach("demo-statistics")
+        tap(app.staticTexts["Three-cycle report"])
+        let title = app.staticTexts["3 cycles of spending"]
+        XCTAssertTrue(title.waitForExistence(timeout: 12), "A saved expense should populate the report")
+        XCTAssertFalse(app.buttons["Later cycles"].isEnabled)
+        attach("demo-report")
+        app.swipeUp()
+        XCTAssertTrue(app.buttons["Close"].isHittable, "Report navigation must stay visible when scrolled")
+        XCTAssertTrue(app.buttons["Earlier cycles"].isHittable)
+        attach("demo-report-detail")
+    }
+
+    func testNetWorthOpensFromStatistics() {
+        launch()
+        tap(app.buttons["Statistics"])
+        let card = app.buttons["stats.networth"]
+        for _ in 0..<6 where !card.isHittable { app.swipeUp() }
+        tap(card)
+        XCTAssertTrue(app.staticTexts["networth.total"].waitForExistence(timeout: 10))
+        attach("demo-networth")
+    }
+
+    func testLongLoanDistinguishesProjectionFromPayoff() {
+        launch()
+        openSetting("Loans")
+        let edit = app.buttons["Edit loan"]
+        if edit.exists {
+            tap(edit)
+            tap(app.buttons["Remove loan"])
+        }
+        XCTAssertTrue(app.staticTexts["Add your loan"].waitForExistence(timeout: 6))
+        attach("demo-loan-form")
+        enter("12000", in: app.textFields["Left to repay"])
+        enter("0", in: app.textFields["Interest rate"])
+        enter("10", in: app.textFields["Monthly payment"])
+        attach("demo-loan-keyboard")
+        let done = app.toolbars.buttons["Done"].firstMatch
+        if done.exists { tap(done) }
+        tap(app.buttons["Save loan"])
+        let unavailable = app.staticTexts["Payoff date unavailable"]
+        XCTAssertTrue(unavailable.waitForExistence(timeout: 8))
+        attach("demo-loan-long-projection")
+        XCTAssertFalse(app.staticTexts["Paid off"].exists, "A loan with money still due at the 600-month limit must not show a payoff date")
+        XCTAssertTrue(app.staticTexts["Balance after 50 years"].exists)
+        XCTAssertFalse(app.staticTexts["Ways to pay less"].exists)
+    }
+
+    func testCreatesSubscriptionAndBudgetThenOpensImport() {
+        launch()
+        tap(app.buttons["Subscriptions"])
+        XCTAssertTrue(app.staticTexts["No subscriptions yet"].waitForExistence(timeout: 8))
+        tap(app.buttons["Add subscription"])
+        let name = app.textFields.firstMatch
+        let amount = app.textFields.element(boundBy: 1)
+        enter("Demo Music", in: name)
+        enter("29.99", in: amount)
+        tap(app.navigationBars.buttons["Save"])
+        XCTAssertTrue(app.staticTexts["Demo Music"].waitForExistence(timeout: 8))
+        attach("demo-subscription")
+        app.terminate()
+        launch()
+        openSetting("Accounts")
+        XCTAssertTrue(app.navigationBars["Accounts"].exists)
+        attach("demo-accounts")
+        back()
+        openSetting("Workspaces")
+        XCTAssertTrue(app.navigationBars["Workspaces"].exists)
+        attach("demo-workspaces")
+        back()
+        openSetting("Budgets")
+        XCTAssertTrue(app.navigationBars["Budgets"].exists)
+        tap(app.buttons["Add budget"])
+        tap(app.buttons["Budget category"])
+        let categories = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "food"))
+        let food = categories.firstMatch
+        XCTAssertTrue(food.waitForExistence(timeout: 5))
+        let categoryName = food.label
+        tap(food)
+        for key in ["4", "0", "0"] { tap(app.buttons[key]) }
+        tap(app.buttons["Save"])
+        let savedBudget = app.staticTexts[categoryName].firstMatch
+        XCTAssertTrue(savedBudget.waitForExistence(timeout: 8))
+        attach("demo-budgets")
+        tap(savedBudget)
+        XCTAssertTrue(app.navigationBars[categoryName].waitForExistence(timeout: 5))
+        attach("demo-budget-detail")
+        back(to: "Budgets")
+        back()
+        openSetting("Import")
+        XCTAssertTrue(app.buttons["Choose file"].waitForExistence(timeout: 6))
+        attach("demo-import")
+    }
+
+    func testDemoWorkspaceCanBeCreatedAndSelected() {
+        launch()
+        openSetting("Workspaces")
+        tap(app.buttons["Add workspace"])
+        enter("Demo Trip", in: app.textFields.firstMatch)
+        tap(app.navigationBars.buttons["Save"])
+        let workspace = app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "Demo Trip")).firstMatch
+        XCTAssertTrue(workspace.waitForExistence(timeout: 8))
+        if workspace.label == "Open Demo Trip" { tap(workspace) }
+        XCTAssertTrue(app.buttons["Current workspace: Demo Trip"].waitForExistence(timeout: 8))
+        attach("demo-workspace-selected")
+    }
+
+    func testOnboardingCreatesStartingBalance() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--reset-onboarding", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        tap(app.buttons["Skip"])
+        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 8))
+        attach("demo-onboarding-setup")
+        enter("1500", in: app.textFields.firstMatch)
+        tap(app.buttons["Continue"])
+        tap(app.buttons["Not now"])
+        XCTAssertTrue(app.staticTexts["Bank SMS"].waitForExistence(timeout: 8), "Onboarding should offer automatic capture")
+        attach("demo-onboarding-automatic")
+        tap(app.buttons["Later"])
+        if app.buttons["Close"].waitForExistence(timeout: 3) { tap(app.buttons["Close"]) }
+        XCTAssertTrue(app.buttons["Add transaction"].waitForExistence(timeout: 15))
+        let balance = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "1,500")).firstMatch
+        XCTAssertTrue(balance.waitForExistence(timeout: 10), "Home should show the entered starting balance")
+        attach("demo-onboarding-complete")
+    }
+
+    private func launch() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "-onboarding.completed", "YES", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Add transaction"].waitForExistence(timeout: 15))
+    }
+
+    private func openSetting(_ name: String) {
+        if !app.navigationBars["Settings"].exists { tap(app.buttons["Settings"]) }
+        tap(app.staticTexts[name].firstMatch)
+    }
+
+    private func back(to title: String = "Settings") {
+        tap(app.navigationBars.buttons.firstMatch)
+        XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5))
+    }
+
+    private func tap(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        for _ in 0..<8 {
+            if element.exists && element.isHittable {
+                element.tap()
+                return
+            }
+            app.swipeUp()
+        }
+        XCTFail("Control not reachable: \(element)", file: file, line: line)
+    }
+
+    private func enter(_ text: String, in field: XCUIElement) {
+        tap(field)
+        field.typeText(text)
+    }
+
+    private func attach(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}
