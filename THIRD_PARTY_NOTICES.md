@@ -12,7 +12,6 @@ The logos of these companies are not in this repository. See [ios/BRAND_CATALOG.
 
 | Package | Licence |
 |---|---|
-| [ClaudeForFoundationModels](https://github.com/anthropics/ClaudeForFoundationModels) | Apache 2.0 |
 | [RevenueCat](https://github.com/RevenueCat/purchases-ios-spm) | MIT |
 
 ## Fonts
@@ -35,3 +34,13 @@ The fonts in `ios/Rolyn/Resources/Fonts/` are under the SIL Open Font License 1.
 ## Unicode data
 
 `ios/Rolyn/Domain/EmojiKeywords.generated.swift` is generated from the Unicode CLDR emoji annotations, Copyright © 2015-2024 Unicode, Inc., under the Unicode License V3. The license text is in `ios/Tools/vendor/cldr-json/LICENSE`.
+
+## ClaudeForFoundationModels
+
+`ios/Vendor/ClaudeForFoundationModels/` is a changed copy of [ClaudeForFoundationModels](https://github.com/anthropics/ClaudeForFoundationModels) 0.2.3, Copyright 2026 Anthropic PBC, under the Apache License 2.0. Its declarations are marked as iOS 27 only. The license text is in the same folder.
+
+## tinyASR
+
+`ios/Vendor/TinyASR.xcframework` is built from [tinyasr](https://github.com/dkaraush/tinyasr) under the Apache License 2.0. Rolyn changes the speech detector and leaves out the language detector, see `ios/Tools/tinyasr/own-speech-detector.patch`. The license text is in `ios/Vendor/TinyASR.xcframework/LICENSE`.
+
+On iOS 18 to 25 the app downloads speech models from the same repository. They are under the Apache License 2.0 too, and were trained mainly on [YODAS v3](https://huggingface.co/datasets/espnet/yodas3) (CC BY 3.0).

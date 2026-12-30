@@ -17,8 +17,7 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
 packages:
   ClaudeForFoundationModels:
-    url: https://github.com/anthropics/ClaudeForFoundationModels.git
-    exactVersion: 0.2.3
+    path: Vendor/ClaudeForFoundationModels
   RevenueCat:
     url: https://github.com/RevenueCat/purchases-ios-spm.git
     exactVersion: 5.83.2
