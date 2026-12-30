@@ -1,0 +1,1703 @@
+[
+  {
+    "id": "revolut",
+    "name": "Revolut",
+    "domain": "revolut.com",
+    "aliases": [
+      "Revolut",
+      "REVOLUT"
+    ],
+    "version": 1,
+    "assetKey": "revolut"
+  },
+  {
+    "id": "wise",
+    "name": "Wise",
+    "domain": "wise.com",
+    "aliases": [
+      "Wise"
+    ],
+    "version": 1,
+    "assetKey": "wise"
+  },
+  {
+    "id": "paypal",
+    "name": "PayPal",
+    "domain": "paypal.com",
+    "aliases": [
+      "PayPal",
+      "PAYPAL"
+    ],
+    "version": 1,
+    "assetKey": "paypal"
+  },
+  {
+    "id": "n26",
+    "name": "N26",
+    "domain": "n26.com",
+    "aliases": [
+      "N26"
+    ],
+    "version": 1,
+    "assetKey": "n26"
+  },
+  {
+    "id": "monzo",
+    "name": "Monzo",
+    "domain": "monzo.com",
+    "aliases": [
+      "Monzo"
+    ],
+    "version": 1,
+    "assetKey": "monzo"
+  },
+  {
+    "id": "mbank",
+    "name": "mBank",
+    "domain": "mbank.pl",
+    "aliases": [
+      "mBank"
+    ],
+    "version": 1,
+    "assetKey": "mbank"
+  },
+  {
+    "id": "pko-bp",
+    "name": "PKO BP",
+    "domain": "pkobp.pl",
+    "aliases": [
+      "PKO BP"
+    ],
+    "version": 1,
+    "assetKey": "pko-bp"
+  },
+  {
+    "id": "santander",
+    "name": "Santander",
+    "domain": "santander.pl",
+    "aliases": [
+      "Santander"
+    ],
+    "version": 1,
+    "assetKey": "santander"
+  },
+  {
+    "id": "ing",
+    "name": "ING",
+    "domain": "ing.pl",
+    "aliases": [
+      "ING"
+    ],
+    "version": 1,
+    "assetKey": "ing"
+  },
+  {
+    "id": "millennium",
+    "name": "Millennium",
+    "domain": "bankmillennium.pl",
+    "aliases": [
+      "Millennium"
+    ],
+    "version": 1,
+    "assetKey": "millennium"
+  },
+  {
+    "id": "pekao",
+    "name": "Pekao",
+    "domain": "pekao.com.pl",
+    "aliases": [
+      "Pekao"
+    ],
+    "version": 1,
+    "assetKey": "pekao"
+  },
+  {
+    "id": "alior",
+    "name": "Alior",
+    "domain": "aliorbank.pl",
+    "aliases": [
+      "Alior"
+    ],
+    "version": 1,
+    "assetKey": "alior"
+  },
+  {
+    "id": "klarna",
+    "name": "Klarna",
+    "domain": "klarna.com",
+    "aliases": [
+      "Klarna"
+    ],
+    "version": 1,
+    "assetKey": "klarna"
+  },
+  {
+    "id": "visa",
+    "name": "Visa",
+    "domain": "visa.com",
+    "aliases": [
+      "Visa"
+    ],
+    "version": 1,
+    "assetKey": "visa"
+  },
+  {
+    "id": "mastercard",
+    "name": "Mastercard",
+    "domain": "mastercard.com",
+    "aliases": [
+      "Mastercard"
+    ],
+    "version": 1,
+    "assetKey": "mastercard"
+  },
+  {
+    "id": "apple-pay",
+    "name": "Apple Pay",
+    "domain": "apple.com",
+    "aliases": [
+      "Apple Pay"
+    ],
+    "version": 1,
+    "assetKey": "apple-pay"
+  },
+  {
+    "id": "google-pay",
+    "name": "Google Pay",
+    "domain": "pay.google.com",
+    "aliases": [
+      "Google Pay"
+    ],
+    "version": 1,
+    "assetKey": "google-pay"
+  },
+  {
+    "id": "stripe",
+    "name": "Stripe",
+    "domain": "stripe.com",
+    "aliases": [
+      "Stripe"
+    ],
+    "version": 1,
+    "assetKey": "stripe"
+  },
+  {
+    "id": "blik",
+    "name": "BLIK",
+    "domain": "blik.com",
+    "aliases": [
+      "BLIK"
+    ],
+    "version": 1,
+    "assetKey": "blik"
+  },
+  {
+    "id": "przelewy24",
+    "name": "Przelewy24",
+    "domain": "przelewy24.pl",
+    "aliases": [
+      "Przelewy24"
+    ],
+    "version": 1,
+    "assetKey": "przelewy24"
+  },
+  {
+    "id": "american-express",
+    "name": "American Express",
+    "domain": "americanexpress.com",
+    "aliases": [
+      "American Express"
+    ],
+    "version": 1,
+    "assetKey": "american-express"
+  },
+  {
+    "id": "binance",
+    "name": "Binance",
+    "domain": "binance.com",
+    "aliases": [
+      "Binance"
+    ],
+    "version": 1,
+    "assetKey": "binance"
+  },
+  {
+    "id": "coinbase",
+    "name": "Coinbase",
+    "domain": "coinbase.com",
+    "aliases": [
+      "Coinbase"
+    ],
+    "version": 1,
+    "assetKey": "coinbase"
+  },
+  {
+    "id": "kraken",
+    "name": "Kraken",
+    "domain": "kraken.com",
+    "aliases": [
+      "Kraken"
+    ],
+    "version": 1,
+    "assetKey": "kraken"
+  },
+  {
+    "id": "bitcoin",
+    "name": "Bitcoin",
+    "domain": "bitcoin.org",
+    "aliases": [
+      "Bitcoin"
+    ],
+    "version": 1,
+    "assetKey": "bitcoin"
+  },
+  {
+    "id": "ethereum",
+    "name": "Ethereum",
+    "domain": "ethereum.org",
+    "aliases": [
+      "Ethereum"
+    ],
+    "version": 1,
+    "assetKey": "ethereum"
+  },
+  {
+    "id": "tether",
+    "name": "Tether",
+    "domain": "tether.to",
+    "aliases": [
+      "Tether"
+    ],
+    "version": 1,
+    "assetKey": "tether"
+  },
+  {
+    "id": "ledger",
+    "name": "Ledger",
+    "domain": "ledger.com",
+    "aliases": [
+      "Ledger"
+    ],
+    "version": 1,
+    "assetKey": "ledger"
+  },
+  {
+    "id": "bybit",
+    "name": "Bybit",
+    "domain": "bybit.com",
+    "aliases": [
+      "Bybit"
+    ],
+    "version": 1,
+    "assetKey": "bybit"
+  },
+  {
+    "id": "biedronka",
+    "name": "Biedronka",
+    "domain": "biedronka.pl",
+    "aliases": [
+      "Biedronka",
+      "JMP S.A. BIEDRONKA",
+      "BIEDRONKA",
+      "JMP S.A."
+    ],
+    "version": 1,
+    "assetKey": "biedronka"
+  },
+  {
+    "id": "lidl",
+    "name": "Lidl",
+    "domain": "lidl.pl",
+    "aliases": [
+      "Lidl",
+      "LIDL"
+    ],
+    "version": 1,
+    "assetKey": "lidl"
+  },
+  {
+    "id": "zabka",
+    "name": "Żabka",
+    "domain": "zabka.pl",
+    "aliases": [
+      "Żabka",
+      "ZABKA",
+      "ZAPPKA"
+    ],
+    "version": 1,
+    "assetKey": "zabka"
+  },
+  {
+    "id": "auchan",
+    "name": "Auchan",
+    "domain": "auchan.pl",
+    "aliases": [
+      "Auchan",
+      "AUCHAN"
+    ],
+    "version": 1,
+    "assetKey": "auchan"
+  },
+  {
+    "id": "carrefour",
+    "name": "Carrefour",
+    "domain": "carrefour.pl",
+    "aliases": [
+      "Carrefour",
+      "CARREFOUR"
+    ],
+    "version": 1,
+    "assetKey": "carrefour"
+  },
+  {
+    "id": "kaufland",
+    "name": "Kaufland",
+    "domain": "kaufland.pl",
+    "aliases": [
+      "Kaufland",
+      "KAUFLAND"
+    ],
+    "version": 1,
+    "assetKey": "kaufland"
+  },
+  {
+    "id": "aldi",
+    "name": "Aldi",
+    "domain": "aldi.pl",
+    "aliases": [
+      "Aldi",
+      "ALDI"
+    ],
+    "version": 1,
+    "assetKey": "aldi"
+  },
+  {
+    "id": "netto",
+    "name": "Netto",
+    "domain": "netto.pl",
+    "aliases": [
+      "Netto"
+    ],
+    "version": 1,
+    "assetKey": "netto"
+  },
+  {
+    "id": "dino",
+    "name": "Dino",
+    "domain": "marketdino.pl",
+    "aliases": [
+      "Dino"
+    ],
+    "version": 1,
+    "assetKey": "dino"
+  },
+  {
+    "id": "rossmann",
+    "name": "Rossmann",
+    "domain": "rossmann.pl",
+    "aliases": [
+      "Rossmann",
+      "ROSSMANN"
+    ],
+    "version": 1,
+    "assetKey": "rossmann"
+  },
+  {
+    "id": "amazon",
+    "name": "Amazon",
+    "domain": "amazon.com",
+    "aliases": [
+      "Amazon",
+      "AMAZON"
+    ],
+    "version": 1,
+    "assetKey": "amazon"
+  },
+  {
+    "id": "allegro",
+    "name": "Allegro",
+    "domain": "allegro.pl",
+    "aliases": [
+      "Allegro",
+      "ALLEGRO"
+    ],
+    "version": 1,
+    "assetKey": "allegro"
+  },
+  {
+    "id": "ikea",
+    "name": "IKEA",
+    "domain": "ikea.com",
+    "aliases": [
+      "IKEA"
+    ],
+    "version": 1,
+    "assetKey": "ikea"
+  },
+  {
+    "id": "zalando",
+    "name": "Zalando",
+    "domain": "zalando.pl",
+    "aliases": [
+      "Zalando"
+    ],
+    "version": 1,
+    "assetKey": "zalando"
+  },
+  {
+    "id": "media-markt",
+    "name": "Media Markt",
+    "domain": "mediamarkt.pl",
+    "aliases": [
+      "Media Markt",
+      "MEDIA MARKT",
+      "MEDIAMARKT",
+      "WWW.MEDIAMARKT.PL"
+    ],
+    "version": 1,
+    "assetKey": "media-markt"
+  },
+  {
+    "id": "empik",
+    "name": "Empik",
+    "domain": "empik.com",
+    "aliases": [
+      "Empik",
+      "EMPIK"
+    ],
+    "version": 1,
+    "assetKey": "empik"
+  },
+  {
+    "id": "x-kom",
+    "name": "x-kom",
+    "domain": "x-kom.pl",
+    "aliases": [
+      "x-kom"
+    ],
+    "version": 1,
+    "assetKey": "x-kom"
+  },
+  {
+    "id": "aliexpress",
+    "name": "AliExpress",
+    "domain": "aliexpress.com",
+    "aliases": [
+      "AliExpress"
+    ],
+    "version": 1,
+    "assetKey": "aliexpress"
+  },
+  {
+    "id": "temu",
+    "name": "Temu",
+    "domain": "temu.com",
+    "aliases": [
+      "Temu"
+    ],
+    "version": 1,
+    "assetKey": "temu"
+  },
+  {
+    "id": "decathlon",
+    "name": "Decathlon",
+    "domain": "decathlon.pl",
+    "aliases": [
+      "Decathlon",
+      "DECATHLON"
+    ],
+    "version": 1,
+    "assetKey": "decathlon"
+  },
+  {
+    "id": "uber-eats",
+    "name": "Uber Eats",
+    "domain": "ubereats.com",
+    "aliases": [
+      "Uber Eats",
+      "UBER * EATS",
+      "UBER EATS"
+    ],
+    "version": 1,
+    "assetKey": "uber-eats"
+  },
+  {
+    "id": "glovo",
+    "name": "Glovo",
+    "domain": "glovoapp.com",
+    "aliases": [
+      "Glovo",
+      "GLOVO",
+      "Glovo Prime"
+    ],
+    "version": 1,
+    "assetKey": "glovo"
+  },
+  {
+    "id": "wolt",
+    "name": "Wolt",
+    "domain": "wolt.com",
+    "aliases": [
+      "Wolt",
+      "WOLT"
+    ],
+    "version": 1,
+    "assetKey": "wolt"
+  },
+  {
+    "id": "pyszne-pl",
+    "name": "Pyszne.pl",
+    "domain": "pyszne.pl",
+    "aliases": [
+      "Pyszne.pl",
+      "PYSZNE"
+    ],
+    "version": 1,
+    "assetKey": "pyszne-pl"
+  },
+  {
+    "id": "mcdonald-s",
+    "name": "McDonald's",
+    "domain": "mcdonalds.com",
+    "aliases": [
+      "McDonald's",
+      "MCDONALD"
+    ],
+    "version": 1,
+    "assetKey": "mcdonalds"
+  },
+  {
+    "id": "kfc",
+    "name": "KFC",
+    "domain": "kfc.pl",
+    "aliases": [
+      "KFC"
+    ],
+    "version": 1,
+    "assetKey": "kfc"
+  },
+  {
+    "id": "burger-king",
+    "name": "Burger King",
+    "domain": "burgerking.pl",
+    "aliases": [
+      "Burger King"
+    ],
+    "version": 1,
+    "assetKey": "burger-king"
+  },
+  {
+    "id": "starbucks",
+    "name": "Starbucks",
+    "domain": "starbucks.com",
+    "aliases": [
+      "Starbucks",
+      "STARBUCKS",
+      "PL SBX"
+    ],
+    "version": 1,
+    "assetKey": "starbucks"
+  },
+  {
+    "id": "domino-s",
+    "name": "Domino's",
+    "domain": "dominos.pl",
+    "aliases": [
+      "Domino's"
+    ],
+    "version": 1,
+    "assetKey": "domino-s"
+  },
+  {
+    "id": "costa-coffee",
+    "name": "Costa Coffee",
+    "domain": "costacoffee.pl",
+    "aliases": [
+      "Costa Coffee"
+    ],
+    "version": 1,
+    "assetKey": "costa-coffee"
+  },
+  {
+    "id": "uber",
+    "name": "Uber",
+    "domain": "uber.com",
+    "aliases": [
+      "Uber",
+      "UBER",
+      "UBR"
+    ],
+    "version": 1,
+    "assetKey": "uber"
+  },
+  {
+    "id": "bolt",
+    "name": "Bolt",
+    "domain": "bolt.eu",
+    "aliases": [
+      "Bolt",
+      "BOLT",
+      "UP-BOLT TAXI"
+    ],
+    "version": 1,
+    "assetKey": "bolt"
+  },
+  {
+    "id": "free-now",
+    "name": "FREE NOW",
+    "domain": "free-now.com",
+    "aliases": [
+      "FREE NOW"
+    ],
+    "version": 1,
+    "assetKey": "free-now"
+  },
+  {
+    "id": "koleo",
+    "name": "Koleo",
+    "domain": "koleo.pl",
+    "aliases": [
+      "Koleo",
+      "KOLEO",
+      "WWW.KOLEO.PL"
+    ],
+    "version": 1,
+    "assetKey": "koleo"
+  },
+  {
+    "id": "pkp-intercity",
+    "name": "PKP Intercity",
+    "domain": "intercity.pl",
+    "aliases": [
+      "PKP Intercity"
+    ],
+    "version": 1,
+    "assetKey": "pkp-intercity"
+  },
+  {
+    "id": "jakdojade",
+    "name": "Jakdojade",
+    "domain": "jakdojade.pl",
+    "aliases": [
+      "Jakdojade",
+      "JAKDOJADE"
+    ],
+    "version": 1,
+    "assetKey": "jakdojade"
+  },
+  {
+    "id": "orlen",
+    "name": "Orlen",
+    "domain": "orlen.pl",
+    "aliases": [
+      "Orlen",
+      "ORLEN"
+    ],
+    "version": 1,
+    "assetKey": "orlen"
+  },
+  {
+    "id": "shell",
+    "name": "Shell",
+    "domain": "shell.pl",
+    "aliases": [
+      "Shell",
+      "SHELL"
+    ],
+    "version": 1,
+    "assetKey": "shell"
+  },
+  {
+    "id": "bp",
+    "name": "BP",
+    "domain": "bp.com",
+    "aliases": [
+      "BP",
+      "BP "
+    ],
+    "version": 1,
+    "assetKey": "bp"
+  },
+  {
+    "id": "circle-k",
+    "name": "Circle K",
+    "domain": "circlek.pl",
+    "aliases": [
+      "Circle K"
+    ],
+    "version": 1,
+    "assetKey": "circle-k"
+  },
+  {
+    "id": "panek",
+    "name": "Panek",
+    "domain": "panek.eu",
+    "aliases": [
+      "Panek"
+    ],
+    "version": 1,
+    "assetKey": "panek"
+  },
+  {
+    "id": "traficar",
+    "name": "Traficar",
+    "domain": "traficar.pl",
+    "aliases": [
+      "Traficar"
+    ],
+    "version": 1,
+    "assetKey": "traficar"
+  },
+  {
+    "id": "booking-com",
+    "name": "Booking.com",
+    "domain": "booking.com",
+    "aliases": [
+      "Booking.com",
+      "BOOKING"
+    ],
+    "version": 1,
+    "assetKey": "booking-com"
+  },
+  {
+    "id": "airbnb",
+    "name": "Airbnb",
+    "domain": "airbnb.com",
+    "aliases": [
+      "Airbnb",
+      "AIRBNB"
+    ],
+    "version": 1,
+    "assetKey": "airbnb"
+  },
+  {
+    "id": "ryanair",
+    "name": "Ryanair",
+    "domain": "ryanair.com",
+    "aliases": [
+      "Ryanair"
+    ],
+    "version": 1,
+    "assetKey": "ryanair"
+  },
+  {
+    "id": "wizz-air",
+    "name": "Wizz Air",
+    "domain": "wizzair.com",
+    "aliases": [
+      "Wizz Air"
+    ],
+    "version": 1,
+    "assetKey": "wizz-air"
+  },
+  {
+    "id": "lot",
+    "name": "LOT",
+    "domain": "lot.com",
+    "aliases": [
+      "LOT",
+      "LOT "
+    ],
+    "version": 1,
+    "assetKey": "lot"
+  },
+  {
+    "id": "lufthansa",
+    "name": "Lufthansa",
+    "domain": "lufthansa.com",
+    "aliases": [
+      "Lufthansa"
+    ],
+    "version": 1,
+    "assetKey": "lufthansa"
+  },
+  {
+    "id": "skyscanner",
+    "name": "Skyscanner",
+    "domain": "skyscanner.net",
+    "aliases": [
+      "Skyscanner"
+    ],
+    "version": 1,
+    "assetKey": "skyscanner"
+  },
+  {
+    "id": "kiwi-com",
+    "name": "Kiwi.com",
+    "domain": "kiwi.com",
+    "aliases": [
+      "Kiwi.com"
+    ],
+    "version": 1,
+    "assetKey": "kiwi-com"
+  },
+  {
+    "id": "tripadvisor",
+    "name": "Tripadvisor",
+    "domain": "tripadvisor.com",
+    "aliases": [
+      "Tripadvisor"
+    ],
+    "version": 1,
+    "assetKey": "tripadvisor"
+  },
+  {
+    "id": "trivago",
+    "name": "Trivago",
+    "domain": "trivago.com",
+    "aliases": [
+      "Trivago"
+    ],
+    "version": 1,
+    "assetKey": "trivago"
+  },
+  {
+    "id": "netflix",
+    "name": "Netflix",
+    "domain": "netflix.com",
+    "aliases": [
+      "Netflix",
+      "NETFLIX"
+    ],
+    "version": 1,
+    "assetKey": "netflix"
+  },
+  {
+    "id": "spotify",
+    "name": "Spotify",
+    "domain": "spotify.com",
+    "aliases": [
+      "Spotify",
+      "SPOTIFY"
+    ],
+    "version": 1,
+    "assetKey": "spotify"
+  },
+  {
+    "id": "youtube",
+    "name": "YouTube",
+    "domain": "youtube.com",
+    "aliases": [
+      "YouTube"
+    ],
+    "version": 1,
+    "assetKey": "youtube"
+  },
+  {
+    "id": "apple-music",
+    "name": "Apple Music",
+    "domain": "music.apple.com",
+    "aliases": [
+      "Apple Music"
+    ],
+    "version": 1,
+    "assetKey": "apple-music"
+  },
+  {
+    "id": "disney",
+    "name": "Disney+",
+    "domain": "disneyplus.com",
+    "aliases": [
+      "Disney+"
+    ],
+    "version": 1,
+    "assetKey": "disney"
+  },
+  {
+    "id": "hbo-max",
+    "name": "HBO Max",
+    "domain": "max.com",
+    "aliases": [
+      "HBO Max"
+    ],
+    "version": 1,
+    "assetKey": "hbo-max"
+  },
+  {
+    "id": "prime-video",
+    "name": "Prime Video",
+    "domain": "primevideo.com",
+    "aliases": [
+      "Prime Video"
+    ],
+    "version": 1,
+    "assetKey": "prime-video"
+  },
+  {
+    "id": "twitch",
+    "name": "Twitch",
+    "domain": "twitch.tv",
+    "aliases": [
+      "Twitch"
+    ],
+    "version": 1,
+    "assetKey": "twitch"
+  },
+  {
+    "id": "soundcloud",
+    "name": "SoundCloud",
+    "domain": "soundcloud.com",
+    "aliases": [
+      "SoundCloud"
+    ],
+    "version": 1,
+    "assetKey": "soundcloud"
+  },
+  {
+    "id": "tidal",
+    "name": "Tidal",
+    "domain": "tidal.com",
+    "aliases": [
+      "Tidal"
+    ],
+    "version": 1,
+    "assetKey": "tidal"
+  },
+  {
+    "id": "canal",
+    "name": "Canal+",
+    "domain": "canalplus.com",
+    "aliases": [
+      "Canal+"
+    ],
+    "version": 1,
+    "assetKey": "canal"
+  },
+  {
+    "id": "player",
+    "name": "Player",
+    "domain": "player.pl",
+    "aliases": [
+      "Player"
+    ],
+    "version": 1,
+    "assetKey": "player"
+  },
+  {
+    "id": "google",
+    "name": "Google",
+    "domain": "google.com",
+    "aliases": [
+      "Google",
+      "GOOGLE"
+    ],
+    "version": 1,
+    "assetKey": "google"
+  },
+  {
+    "id": "apple",
+    "name": "Apple",
+    "domain": "apple.com",
+    "aliases": [
+      "Apple",
+      "APPLE.COM",
+      "APPLE "
+    ],
+    "version": 1,
+    "assetKey": "apple"
+  },
+  {
+    "id": "microsoft",
+    "name": "Microsoft",
+    "domain": "microsoft.com",
+    "aliases": [
+      "Microsoft"
+    ],
+    "version": 1,
+    "assetKey": "microsoft"
+  },
+  {
+    "id": "openai",
+    "name": "OpenAI",
+    "domain": "openai.com",
+    "aliases": [
+      "OpenAI"
+    ],
+    "version": 1,
+    "assetKey": "openai"
+  },
+  {
+    "id": "notion",
+    "name": "Notion",
+    "domain": "notion.so",
+    "aliases": [
+      "Notion"
+    ],
+    "version": 1,
+    "assetKey": "notion"
+  },
+  {
+    "id": "zoom",
+    "name": "Zoom",
+    "domain": "zoom.us",
+    "aliases": [
+      "Zoom"
+    ],
+    "version": 1,
+    "assetKey": "zoom"
+  },
+  {
+    "id": "dropbox",
+    "name": "Dropbox",
+    "domain": "dropbox.com",
+    "aliases": [
+      "Dropbox"
+    ],
+    "version": 1,
+    "assetKey": "dropbox"
+  },
+  {
+    "id": "adobe",
+    "name": "Adobe",
+    "domain": "adobe.com",
+    "aliases": [
+      "Adobe"
+    ],
+    "version": 1,
+    "assetKey": "adobe"
+  },
+  {
+    "id": "github",
+    "name": "GitHub",
+    "domain": "github.com",
+    "aliases": [
+      "GitHub"
+    ],
+    "version": 1,
+    "assetKey": "github"
+  },
+  {
+    "id": "figma",
+    "name": "Figma",
+    "domain": "figma.com",
+    "aliases": [
+      "Figma"
+    ],
+    "version": 1,
+    "assetKey": "figma"
+  },
+  {
+    "id": "slack",
+    "name": "Slack",
+    "domain": "slack.com",
+    "aliases": [
+      "Slack"
+    ],
+    "version": 1,
+    "assetKey": "slack"
+  },
+  {
+    "id": "canva",
+    "name": "Canva",
+    "domain": "canva.com",
+    "aliases": [
+      "Canva"
+    ],
+    "version": 1,
+    "assetKey": "canva"
+  },
+  {
+    "id": "orange",
+    "name": "Orange",
+    "domain": "orange.pl",
+    "aliases": [
+      "Orange",
+      "ORANGE"
+    ],
+    "version": 1,
+    "assetKey": "orange"
+  },
+  {
+    "id": "play",
+    "name": "Play",
+    "domain": "play.pl",
+    "aliases": [
+      "Play",
+      "DOLADOWANIA.PLAY",
+      "PLAY"
+    ],
+    "version": 1,
+    "assetKey": "play"
+  },
+  {
+    "id": "plus",
+    "name": "Plus",
+    "domain": "plus.pl",
+    "aliases": [
+      "Plus"
+    ],
+    "version": 1,
+    "assetKey": "plus"
+  },
+  {
+    "id": "t-mobile",
+    "name": "T-Mobile",
+    "domain": "t-mobile.pl",
+    "aliases": [
+      "T-Mobile"
+    ],
+    "version": 1,
+    "assetKey": "t-mobile"
+  },
+  {
+    "id": "vodafone",
+    "name": "Vodafone",
+    "domain": "vodafone.com",
+    "aliases": [
+      "Vodafone"
+    ],
+    "version": 1,
+    "assetKey": "vodafone"
+  },
+  {
+    "id": "upc",
+    "name": "UPC",
+    "domain": "upc.pl",
+    "aliases": [
+      "UPC"
+    ],
+    "version": 1,
+    "assetKey": "upc"
+  },
+  {
+    "id": "netia",
+    "name": "Netia",
+    "domain": "netia.pl",
+    "aliases": [
+      "Netia",
+      "WWW.NETIAONLINE.PL",
+      "NETIA SA"
+    ],
+    "version": 1,
+    "assetKey": "netia"
+  },
+  {
+    "id": "vectra",
+    "name": "Vectra",
+    "domain": "vectra.pl",
+    "aliases": [
+      "Vectra"
+    ],
+    "version": 1,
+    "assetKey": "vectra"
+  },
+  {
+    "id": "zara",
+    "name": "Zara",
+    "domain": "zara.com",
+    "aliases": [
+      "Zara",
+      "ZARA"
+    ],
+    "version": 1,
+    "assetKey": "zara"
+  },
+  {
+    "id": "h-m",
+    "name": "H&M",
+    "domain": "hm.com",
+    "aliases": [
+      "H&M",
+      "HM "
+    ],
+    "version": 1,
+    "assetKey": "h-m"
+  },
+  {
+    "id": "nike",
+    "name": "Nike",
+    "domain": "nike.com",
+    "aliases": [
+      "Nike",
+      "NIKE GALERIA"
+    ],
+    "version": 1,
+    "assetKey": "nike"
+  },
+  {
+    "id": "adidas",
+    "name": "Adidas",
+    "domain": "adidas.com",
+    "aliases": [
+      "Adidas"
+    ],
+    "version": 1,
+    "assetKey": "adidas"
+  },
+  {
+    "id": "reserved",
+    "name": "Reserved",
+    "domain": "reserved.com",
+    "aliases": [
+      "Reserved",
+      "LPP RESERVED",
+      "RESERVED",
+      "WWW.RESERVED.COM"
+    ],
+    "version": 1,
+    "assetKey": "reserved"
+  },
+  {
+    "id": "sinsay",
+    "name": "Sinsay",
+    "domain": "sinsay.com",
+    "aliases": [
+      "Sinsay"
+    ],
+    "version": 1,
+    "assetKey": "sinsay"
+  },
+  {
+    "id": "vinted",
+    "name": "Vinted",
+    "domain": "vinted.pl",
+    "aliases": [
+      "Vinted",
+      "VINTED"
+    ],
+    "version": 1,
+    "assetKey": "vinted"
+  },
+  {
+    "id": "uniqlo",
+    "name": "Uniqlo",
+    "domain": "uniqlo.com",
+    "aliases": [
+      "Uniqlo"
+    ],
+    "version": 1,
+    "assetKey": "uniqlo"
+  },
+  {
+    "id": "zalando-lounge",
+    "name": "Zalando Lounge",
+    "domain": "zalando-lounge.pl",
+    "aliases": [
+      "Zalando Lounge"
+    ],
+    "version": 1,
+    "assetKey": "zalando-lounge"
+  },
+  {
+    "id": "medicover-sport",
+    "name": "Medicover Sport",
+    "domain": "medicoversport.pl",
+    "aliases": [
+      "Medicover Sport"
+    ],
+    "version": 1,
+    "assetKey": "medicover-sport"
+  },
+  {
+    "id": "medicover",
+    "name": "Medicover",
+    "domain": "medicover.pl",
+    "aliases": [
+      "Medicover"
+    ],
+    "version": 1,
+    "assetKey": "medicover"
+  },
+  {
+    "id": "lux-med",
+    "name": "LUX MED",
+    "domain": "luxmed.pl",
+    "aliases": [
+      "LUX MED"
+    ],
+    "version": 1,
+    "assetKey": "lux-med"
+  },
+  {
+    "id": "doz-pl",
+    "name": "Doz.pl",
+    "domain": "doz.pl",
+    "aliases": [
+      "Doz.pl",
+      "DOZ APTEKA"
+    ],
+    "version": 1,
+    "assetKey": "doz-pl"
+  },
+  {
+    "id": "gemini",
+    "name": "Gemini",
+    "domain": "aptekagemini.pl",
+    "aliases": [
+      "Gemini"
+    ],
+    "version": 1,
+    "assetKey": "gemini"
+  },
+  {
+    "id": "znany-lekarz",
+    "name": "Znany Lekarz",
+    "domain": "znanylekarz.pl",
+    "aliases": [
+      "Znany Lekarz"
+    ],
+    "version": 1,
+    "assetKey": "znany-lekarz"
+  },
+  {
+    "id": "mango",
+    "name": "Mango",
+    "domain": "mango.com",
+    "aliases": [
+      "Mango",
+      "MANGO"
+    ],
+    "version": 1,
+    "assetKey": "mango"
+  },
+  {
+    "id": "supercell",
+    "name": "Supercell",
+    "domain": "supercell.com",
+    "aliases": [
+      "Supercell",
+      "STORE.SUPERCELL",
+      "SUPERCELL"
+    ],
+    "version": 1,
+    "assetKey": "supercell"
+  },
+  {
+    "id": "polenergia",
+    "name": "Polenergia",
+    "domain": "polenergia.pl",
+    "aliases": [
+      "Polenergia",
+      "POLENERGIA"
+    ],
+    "version": 1,
+    "assetKey": "polenergia"
+  },
+  {
+    "id": "mpk-krakow",
+    "name": "MPK Kraków",
+    "domain": "mpk.krakow.pl",
+    "aliases": [
+      "MPK Kraków",
+      "MPK",
+      "MKP"
+    ],
+    "version": 1,
+    "assetKey": "mpk-krakow"
+  },
+  {
+    "id": "uber-one",
+    "name": "Uber One",
+    "domain": "uber.com",
+    "aliases": [
+      "Uber One",
+      "UBER *ONE",
+      "UBER ONE"
+    ],
+    "version": 1,
+    "assetKey": "uber-one"
+  },
+  {
+    "id": "bershka",
+    "name": "Bershka",
+    "domain": "bershka.com",
+    "aliases": [
+      "Bershka",
+      "BERSHKA"
+    ],
+    "version": 1,
+    "assetKey": "bershka"
+  },
+  {
+    "id": "pull-bear",
+    "name": "Pull&Bear",
+    "domain": "pullandbear.com",
+    "aliases": [
+      "Pull&Bear",
+      "PULL"
+    ],
+    "version": 1,
+    "assetKey": "pull-bear"
+  },
+  {
+    "id": "zara-home",
+    "name": "Zara Home",
+    "domain": "zarahome.com",
+    "aliases": [
+      "Zara Home",
+      "ZARA HOME"
+    ],
+    "version": 1,
+    "assetKey": "zara-home"
+  },
+  {
+    "id": "ziko",
+    "name": "Ziko",
+    "domain": "ziko.pl",
+    "aliases": [
+      "Ziko",
+      "ZIKO APTEKA"
+    ],
+    "version": 1,
+    "assetKey": "ziko"
+  },
+  {
+    "id": "poczta-polska",
+    "name": "Poczta Polska",
+    "domain": "poczta-polska.pl",
+    "aliases": [
+      "Poczta Polska",
+      "POCZTA POLSKA"
+    ],
+    "version": 1,
+    "assetKey": "poczta-polska"
+  },
+  {
+    "id": "smyk",
+    "name": "Smyk",
+    "domain": "smyk.com",
+    "aliases": [
+      "Smyk",
+      "SMYK SPOLKA AKCYJNA"
+    ],
+    "version": 1,
+    "assetKey": "smyk"
+  },
+  {
+    "id": "obi",
+    "name": "OBI",
+    "domain": "obi.pl",
+    "aliases": [
+      "OBI",
+      "MARKET OBI"
+    ],
+    "version": 1,
+    "assetKey": "obi"
+  },
+  {
+    "id": "homla",
+    "name": "Homla",
+    "domain": "homla.com.pl",
+    "aliases": [
+      "Homla",
+      "SALON FIRMOWY HOMLA"
+    ],
+    "version": 1,
+    "assetKey": "homla"
+  },
+  {
+    "id": "media-expert",
+    "name": "Media Expert",
+    "domain": "mediaexpert.pl",
+    "aliases": [
+      "Media Expert",
+      "WWW.MEDIAEXPERT.PL"
+    ],
+    "version": 1,
+    "assetKey": "media-expert"
+  },
+  {
+    "id": "shein",
+    "name": "Shein",
+    "domain": "shein.com",
+    "aliases": [
+      "Shein",
+      "SHEIN.COM"
+    ],
+    "version": 1,
+    "assetKey": "shein"
+  },
+  {
+    "id": "leo-express",
+    "name": "Leo Express",
+    "domain": "leoexpress.com",
+    "aliases": [
+      "Leo Express",
+      "LEO EXPRESS",
+      "GOPAY *LEOEXPRESS"
+    ],
+    "version": 1,
+    "assetKey": "leo-express"
+  },
+  {
+    "id": "twinkl",
+    "name": "Twinkl",
+    "domain": "twinkl.pl",
+    "aliases": [
+      "Twinkl",
+      "TWINKL"
+    ],
+    "version": 1,
+    "assetKey": "twinkl"
+  },
+  {
+    "id": "super-pharm",
+    "name": "Super-Pharm",
+    "domain": "superpharm.pl",
+    "aliases": [
+      "Super-Pharm"
+    ],
+    "version": 1,
+    "assetKey": "super-pharm"
+  },
+  {
+    "id": "natura",
+    "name": "Natura",
+    "domain": "drogerienatura.pl",
+    "aliases": [
+      "Natura"
+    ],
+    "version": 1,
+    "assetKey": "natura"
+  },
+  {
+    "id": "action",
+    "name": "Action",
+    "domain": "action.com",
+    "aliases": [
+      "Action"
+    ],
+    "version": 1,
+    "assetKey": "action"
+  },
+  {
+    "id": "apteka-gemini",
+    "name": "Apteka Gemini",
+    "domain": "gemini.pl",
+    "aliases": [
+      "Apteka Gemini"
+    ],
+    "version": 1,
+    "assetKey": "apteka-gemini"
+  },
+  {
+    "id": "centrum-rowerowe",
+    "name": "Centrum Rowerowe",
+    "domain": "centrumrowerowe.pl",
+    "aliases": [
+      "Centrum Rowerowe"
+    ],
+    "version": 1,
+    "assetKey": "centrum-rowerowe"
+  },
+  {
+    "id": "cinema-city",
+    "name": "Cinema City",
+    "domain": "cinema-city.pl",
+    "aliases": [
+      "Cinema City"
+    ],
+    "version": 1,
+    "assetKey": "cinema-city"
+  },
+  {
+    "id": "doz",
+    "name": "DOZ",
+    "domain": "doz.pl",
+    "aliases": [
+      "DOZ"
+    ],
+    "version": 1,
+    "assetKey": "doz"
+  },
+  {
+    "id": "desktronic",
+    "name": "Desktronic",
+    "domain": "desktronic.pl",
+    "aliases": [
+      "Desktronic"
+    ],
+    "version": 1,
+    "assetKey": "desktronic"
+  },
+  {
+    "id": "dr-max",
+    "name": "Dr. Max",
+    "domain": "drmax.pl",
+    "aliases": [
+      "Dr. Max"
+    ],
+    "version": 1,
+    "assetKey": "dr-max"
+  },
+  {
+    "id": "green-caffe-nero",
+    "name": "Green Caffè Nero",
+    "domain": "greencaffenero.pl",
+    "aliases": [
+      "Green Caffè Nero"
+    ],
+    "version": 1,
+    "assetKey": "green-caffe-nero"
+  },
+  {
+    "id": "koton",
+    "name": "Koton",
+    "domain": "koton.com",
+    "aliases": [
+      "Koton"
+    ],
+    "version": 1,
+    "assetKey": "koton"
+  },
+  {
+    "id": "lewiatan",
+    "name": "Lewiatan",
+    "domain": "lewiatan.pl",
+    "aliases": [
+      "Lewiatan"
+    ],
+    "version": 1,
+    "assetKey": "lewiatan"
+  },
+  {
+    "id": "martes-sport",
+    "name": "Martes Sport",
+    "domain": "martessport.com.pl",
+    "aliases": [
+      "Martes Sport"
+    ],
+    "version": 1,
+    "assetKey": "martes-sport"
+  },
+  {
+    "id": "oysho",
+    "name": "Oysho",
+    "domain": "oysho.com",
+    "aliases": [
+      "Oysho"
+    ],
+    "version": 1,
+    "assetKey": "oysho"
+  },
+  {
+    "id": "pepco",
+    "name": "Pepco",
+    "domain": "pepco.pl",
+    "aliases": [
+      "Pepco"
+    ],
+    "version": 1,
+    "assetKey": "pepco"
+  },
+  {
+    "id": "puma",
+    "name": "Puma",
+    "domain": "puma.com",
+    "aliases": [
+      "Puma"
+    ],
+    "version": 1,
+    "assetKey": "puma"
+  },
+  {
+    "id": "stradivarius",
+    "name": "Stradivarius",
+    "domain": "stradivarius.com",
+    "aliases": [
+      "Stradivarius"
+    ],
+    "version": 1,
+    "assetKey": "stradivarius"
+  }
+]
