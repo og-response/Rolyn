@@ -19,7 +19,7 @@ struct TinyVoiceTranscriber: Sendable {
             try Self.recognize(Self.samples(audioURL), modelPath: file.path, code: code)
         }.value
         guard !heard.isEmpty else { throw VoiceTranscriptionError.emptyTranscript }
-        return VoiceTranscript(text: heard, engine: .tinyASR, language: language)
+        return VoiceTranscript(text: SpokenAmount.corrected(heard), engine: .tinyASR, language: language)
     }
 
     private static func samples(_ url: URL) throws -> [Float] {

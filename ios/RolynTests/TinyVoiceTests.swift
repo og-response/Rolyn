@@ -10,6 +10,35 @@ final class TinyVoiceTests: XCTestCase {
         return folder
     }
 
+    func testMisheardAmountsAreRepaired() {
+        for (heard, minor) in [
+            ("Biedronka 87:30.", 8_730), ("Rzepka piętnaście dwadzieścia.", 1_520), ("Rzepka 15, 20.", 1_520),
+            ("Sto złotych paliwo.", 10_000), ("Wczoraj obiad sześćdziesiąt złotych.", 6_000),
+            ("Samochód 20 tysięcy złotych.", 2_000_000), ("Rower tysiąc czterysta złotych", 140_000),
+            ("Wypłata pięć tysięcy dwieście złotych", 520_000), ("Kurtka sto czterdzieści pięć złotych", 14_500),
+            ("Скава 12:50.", 1_250), ("Кава 12 золотих 50 грошів.", 1_250), ("Кава 12 злотих, 50 грошів.", 1_250),
+            ("Квартира 300 тисяч влотих.", 30_000_000), ("Обід тридцять п'ять злотих.", 3_500),
+            ("Сто злотих пальне.", 10_000), ("Тридцять золотих кава.", 3_000), ("Сир 41, злотий.", 4_100),
+            ("Launch 35's lotty.", 3_500), ("Fuel 120 slotty.", 12_000),
+        ] {
+            let text = SpokenAmount.normalized(SpokenAmount.corrected(heard))
+            guard case let .expense(expense) = OlynRequest.parse(text) else {
+                XCTFail("\(heard) → \(text)")
+                continue
+            }
+            XCTAssertEqual(expense.money, Money(amountMinor: minor, currency: .pln), heard)
+        }
+    }
+
+    func testOtherPhrasesStayAsHeard() {
+        for text in [
+            "Kawa razy dwa 40 zł", "Kawa 12 zł, obiad 35 zł", "Rachunek na 4 792 zł", "Кава 1250", "Lidl 2680.",
+            "Ile wydałem w tym miesiącu?", "Скільки я витратив за 3 місяці?", "Coffee, $12.50.", "О 12:50 кава 30 злотих",
+        ] {
+            XCTAssertEqual(SpokenAmount.corrected(text), text)
+        }
+    }
+
     func testOnlyMeasuredLanguagesAreOffered() {
         XCTAssertEqual(TinyVoiceModel.languages.map(\.rawValue), ["pl-PL", "uk-UA", "en-US"])
         XCTAssertEqual(VoiceLanguageModels.resolved("pl-PL", usesTinyASR: true).rawValue, "pl-PL")
