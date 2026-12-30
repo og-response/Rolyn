@@ -1,0 +1,165 @@
+{
+  "schemaVersion": 1,
+  "repository": "https://github.com/unicode-org/cldr-json.git",
+  "revision": "1aaabe99aa652d6f22ea488cf25baea46aa69b42",
+  "localRoot": "Tools/vendor/cldr-json",
+  "license": {
+    "spdx": "Unicode-3.0",
+    "path": "LICENSE",
+    "sha256": "220ba0e1c43b99530d2d5bdb892a99dca0989414f51ab695ecd90163eaa1ec3b"
+  },
+  "localeFiles": {
+    "en": {
+      "path": "cldr-json/cldr-annotations-full/annotations/en/annotations.json",
+      "sha256": "f22083cb86dffb63a643d5bacb5d9899f82d2fa5d388ad4f3aed72184acef505"
+    },
+    "sq": {
+      "path": "cldr-json/cldr-annotations-full/annotations/sq/annotations.json",
+      "sha256": "5995e507677355efd1373802f9ed8b116cc4f2469022b5dc874dc5e265451381"
+    },
+    "bg": {
+      "path": "cldr-json/cldr-annotations-full/annotations/bg/annotations.json",
+      "sha256": "c268a922ad142d71e7ebfd217f99737eee22cd2ee7d736c79acc122b38deeb42"
+    },
+    "bs": {
+      "path": "cldr-json/cldr-annotations-full/annotations/bs/annotations.json",
+      "sha256": "bb10587f8e261dff2b655bd98c08617426c5d4563835ac6a5db52e8188ba85f2"
+    },
+    "ca": {
+      "path": "cldr-json/cldr-annotations-full/annotations/ca/annotations.json",
+      "sha256": "cd38eea7069805367084dbe4477bf2fc4a500416ba4d9e2f07d28f76b1261d43"
+    },
+    "cs": {
+      "path": "cldr-json/cldr-annotations-full/annotations/cs/annotations.json",
+      "sha256": "e0c2da88762ea134814ad86771f45275d341994b6ae0b6691b33d16b168b50e3"
+    },
+    "cy": {
+      "path": "cldr-json/cldr-annotations-full/annotations/cy/annotations.json",
+      "sha256": "eda0929f97d70a08e3fe84b19feadbd91c447d70ed974cf7e0604320cb74f549"
+    },
+    "da": {
+      "path": "cldr-json/cldr-annotations-full/annotations/da/annotations.json",
+      "sha256": "da2b3508e19287ea2bb3952f45349c5bfd1ab82b84ef780612d71b3f00d70e53"
+    },
+    "de": {
+      "path": "cldr-json/cldr-annotations-full/annotations/de/annotations.json",
+      "sha256": "bfd22f5226d874843a28b6efec01db7e47dfae4ed802eceab8b416550f09e3c2"
+    },
+    "el": {
+      "path": "cldr-json/cldr-annotations-full/annotations/el/annotations.json",
+      "sha256": "f5196fee7cbe3af5d10729482ec4e33f9f20c636dbc3f5a8040f326ea8aceae2"
+    },
+    "es": {
+      "path": "cldr-json/cldr-annotations-full/annotations/es/annotations.json",
+      "sha256": "339cdf9ae5fe6d3250d3c53b95ff6d8a4dae96c7c0d279756ee7a73c43c84b56"
+    },
+    "et": {
+      "path": "cldr-json/cldr-annotations-full/annotations/et/annotations.json",
+      "sha256": "890f87fe4ac0b3c1f8c9b29225be61b203da7f34008075416898b79011f48a68"
+    },
+    "eu": {
+      "path": "cldr-json/cldr-annotations-full/annotations/eu/annotations.json",
+      "sha256": "1317c7b884e40798b14fbf2ee1ffad0d340054d5d28b034ba063f37bf3bfb878"
+    },
+    "fi": {
+      "path": "cldr-json/cldr-annotations-full/annotations/fi/annotations.json",
+      "sha256": "0ec9254f8e1900d142d7459439950c9f1f87283a7455454c57c59eabd4ab0be2"
+    },
+    "fr": {
+      "path": "cldr-json/cldr-annotations-full/annotations/fr/annotations.json",
+      "sha256": "33da052f74782791989e6226d60871c846799e077a5a7fb4e87ecfa7ca385733"
+    },
+    "ga": {
+      "path": "cldr-json/cldr-annotations-full/annotations/ga/annotations.json",
+      "sha256": "a14456caa713b0ad4c6c5840dc266a6ca601a01971c91450024c41782889d67a"
+    },
+    "gl": {
+      "path": "cldr-json/cldr-annotations-full/annotations/gl/annotations.json",
+      "sha256": "d98de98b32fc94af7ffffca95604ab0b5de6e714280dd3f9d122837716a2acdc"
+    },
+    "hr": {
+      "path": "cldr-json/cldr-annotations-full/annotations/hr/annotations.json",
+      "sha256": "092f62bab0119eaf31b8d31d93a60abdb0cb0c5df82ed1825b744821377e87aa"
+    },
+    "hu": {
+      "path": "cldr-json/cldr-annotations-full/annotations/hu/annotations.json",
+      "sha256": "1d8c131d06775ff0565fe1dd0384a66fb788e145dc942ae1ef659ecd5a28744f"
+    },
+    "is": {
+      "path": "cldr-json/cldr-annotations-full/annotations/is/annotations.json",
+      "sha256": "2839d6c731df92fbd236355b39d79d5ff6361d5df86756fcbc9d9ec0f12ef119"
+    },
+    "it": {
+      "path": "cldr-json/cldr-annotations-full/annotations/it/annotations.json",
+      "sha256": "ec8e0b6339a10de3d5a2297fa6db84239b363cc305504552c64abe4eead67ac6"
+    },
+    "lb": {
+      "path": "cldr-json/cldr-annotations-full/annotations/lb/annotations.json",
+      "sha256": "d5091f79ff19d1bfa58b9258244e19dbe385538ba25f871279a7c73fb4038e9a"
+    },
+    "lt": {
+      "path": "cldr-json/cldr-annotations-full/annotations/lt/annotations.json",
+      "sha256": "4af0650d42cd7af3b189f774b1323f1889d4c49328b4ab060ff7f24357e66c70"
+    },
+    "lv": {
+      "path": "cldr-json/cldr-annotations-full/annotations/lv/annotations.json",
+      "sha256": "70b5559ff195a20b989163118ae52dde6d58f0250e9ccf655144bb13aa40179a"
+    },
+    "mk": {
+      "path": "cldr-json/cldr-annotations-full/annotations/mk/annotations.json",
+      "sha256": "545959473e6d6dc95fe7477057a1023d1707df0c27134492269206c0f1dc65d1"
+    },
+    "mt": {
+      "path": "cldr-json/cldr-annotations-full/annotations/mt/annotations.json",
+      "sha256": "2e2088b183e49beb8012a4a832b31fbaaf0711ff62c1cc46e9addc939fae0b8d"
+    },
+    "nl": {
+      "path": "cldr-json/cldr-annotations-full/annotations/nl/annotations.json",
+      "sha256": "d86882905773fb28f9e808ac4818041c5a89888b36a0f95dd33ce63939943118"
+    },
+    "nn": {
+      "path": "cldr-json/cldr-annotations-full/annotations/nn/annotations.json",
+      "sha256": "033d597835da0422d9a7017f59947227dbf8712d5da2db76a4682ff6c485b5cd"
+    },
+    "no": {
+      "path": "cldr-json/cldr-annotations-full/annotations/no/annotations.json",
+      "sha256": "935f1ff2e51647369d2531a1d225c88674cea40da015a9c4e348df1b27f39c86"
+    },
+    "pl": {
+      "path": "cldr-json/cldr-annotations-full/annotations/pl/annotations.json",
+      "sha256": "81420256d40acb05a9a512cdde5c67bafa6a373df51c93a83f02ecc200cba6fa"
+    },
+    "pt": {
+      "path": "cldr-json/cldr-annotations-full/annotations/pt/annotations.json",
+      "sha256": "ebaa8e177bdafd49afe17e126274215565a420c53823f7082733b672a02c06cb"
+    },
+    "ro": {
+      "path": "cldr-json/cldr-annotations-full/annotations/ro/annotations.json",
+      "sha256": "4bf6dec8ed63c13d6f6004a77088353701e0eb4867f7e0cd85cb993f4ea58cc3"
+    },
+    "sk": {
+      "path": "cldr-json/cldr-annotations-full/annotations/sk/annotations.json",
+      "sha256": "b3e78340d56869536e8598e287e64a2d4a66d83ecfdeb17ee1f69d5af2f8200d"
+    },
+    "sl": {
+      "path": "cldr-json/cldr-annotations-full/annotations/sl/annotations.json",
+      "sha256": "b8fea4c2f9f819cc30580fe22c8b02a85891794b0e2cc8d8119584230ca3e2cf"
+    },
+    "sr": {
+      "path": "cldr-json/cldr-annotations-full/annotations/sr/annotations.json",
+      "sha256": "72bdb9bca3e42fe54600f78da69ecbd7785ae427e373cda3ae1933177ca7d1a5"
+    },
+    "sv": {
+      "path": "cldr-json/cldr-annotations-full/annotations/sv/annotations.json",
+      "sha256": "ed4734f62f1baa38e2dfc7c67fe7be9df9a0bfc18141bedb45bf50c441368520"
+    },
+    "uk": {
+      "path": "cldr-json/cldr-annotations-full/annotations/uk/annotations.json",
+      "sha256": "b53eafa79658a4c8178e1aee7c066d1b5ad6997629465edfa92ef3552402816a"
+    }
+  },
+  "generatedArtifact": {
+    "path": "Rolyn/Domain/EmojiKeywords.generated.swift",
+    "sha256": "614b977a9516ff05ebe4cda376d1178f6db633d941ecabb3535c7dcb58afcfc6"
+  }
+}
