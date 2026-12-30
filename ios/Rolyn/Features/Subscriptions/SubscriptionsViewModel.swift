@@ -31,6 +31,7 @@ final class SubscriptionsViewModel {
     private var categoryByCharge: [UUID: Category] = [:]
     private var ruleCharges: [ScheduledCharge] = []
     private var recordedCount = 0
+    private var budgetCurrency: Currency = .pln
     private(set) var month: Month?
     private(set) var subscriptions: [Subscription] = []
     private(set) var recurringCharges: [Subscription] = []
@@ -140,6 +141,7 @@ final class SubscriptionsViewModel {
         do {
             let scope = try await deps.activeScope()
             workspaceID = scope.workspace.id
+            budgetCurrency = AppSettings.shared.budgetCurrency(in: scope.accounts)
             let ids = scope.accounts.map(\.id)
             async let savedRequest = deps.subscriptions.subscriptionItems(workspaceId: scope.workspace.id)
             async let rulesRequest = deps.recurringRules.all()
@@ -226,11 +228,11 @@ final class SubscriptionsViewModel {
         )
         let chargeById = Dictionary(keepingFirst: allCharges.map { ($0.id, $0) })
         let rates = deps.totalRates()
-        let currency = primaryCurrency
+        let prices = plan.left.compactMap { chargeById[$0.chargeId]?.amount }
+        let currency = totalCurrency(of: prices, rates: rates)
         var total = 0
         var missing: [Currency] = []
-        for payment in plan.left {
-            guard let price = chargeById[payment.chargeId]?.amount else { continue }
+        for price in prices {
             if let converted = rates.convert(price, to: currency, on: nil, calendar: calendar) {
                 total = Money.saturatedAdd(total, converted.magnitudeMinor)
             } else {
@@ -250,6 +252,13 @@ final class SubscriptionsViewModel {
                 chargeById[payment.chargeId].map { item($0, on: payment, isDone: isDone, now: now) }
             }
         )
+    }
+
+    private func totalCurrency(of prices: [Money], rates: ExchangeRateTable) -> Currency {
+        let candidates = [budgetCurrency] + prices.map(\.currency)
+        return candidates.first { target in
+            prices.contains { rates.convert($0, to: target, on: nil, calendar: calendar) != nil }
+        } ?? budgetCurrency
     }
 
     private func item(_ charge: Subscription, on payment: PaymentMonth.Payment, isDone: Bool, now: Date) -> Month.Item {

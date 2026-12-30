@@ -157,6 +157,60 @@ final class PlanDataTests: XCTestCase {
         XCTAssertEqual(month.items.map(\.dayText), ["Today", "Today", "Today"])
     }
 
+    private func loadMonth(
+        _ currencies: [Currency], deps: AppDependencies, rates: ExchangeRateTable = .empty
+    ) async throws -> SubscriptionsViewModel.Month {
+        try await deps.bootstrap()
+        deps.useExchangeRates(rates)
+        let workspace = try await deps.activeScope().workspace.id
+        for currency in currencies {
+            try await deps.subscriptions.saveSubscription(
+                Subscription(name: "Music", amount: Money(amountMinor: 2_000, currency: currency), cadence: .monthly,
+                             nextChargeDate: deps.clock.now, colorHex: 0),
+                workspaceId: workspace
+            )
+        }
+        let model = SubscriptionsViewModel(deps: deps)
+        await model.loadRecurringCharges()
+        return try XCTUnwrap(model.month)
+    }
+
+    func testTheTotalIsInTheCurrencyOfTheBudgetsWhenMostPaymentsAreInAnother() async throws {
+        let deps = AppDependencies(inMemory: true)
+        let month = try await loadMonth([.usd, .usd, .pln], deps: deps, rates: .sample(now: deps.clock.now))
+        let budgets = BudgetsViewModel(deps: deps)
+        await budgets.load()
+        XCTAssertEqual(budgets.currency, .pln)
+        XCTAssertEqual(month.totalMinor, 16_600)
+        XCTAssertEqual(month.totalText, Formatters.money(minor: 16_600, currency: .pln))
+        XCTAssertNil(month.note)
+    }
+
+    func testTheTotalFollowsTheSelectedAccountLikeTheBudgets() async throws {
+        let deps = AppDependencies(inMemory: true)
+        try await deps.bootstrap()
+        let workspace = try await deps.activeScope().workspace.id
+        let travel = Account(
+            id: UUID(), workspaceId: workspace, name: "Travel",
+            iconAsset: "creditcard.fill", currency: .usd, initialBalance: .zero(.usd), sortOrder: 1
+        )
+        try await deps.accounts.save(travel)
+        AppSettings.shared.selectedAccountId = travel.id
+        let month = try await loadMonth([.usd, .pln, .pln], deps: deps, rates: .sample(now: deps.clock.now))
+        let budgets = BudgetsViewModel(deps: deps)
+        await budgets.load()
+        XCTAssertEqual(budgets.currency, .usd)
+        XCTAssertEqual(month.totalText, Formatters.money(minor: month.totalMinor, currency: .usd))
+        XCTAssertNil(month.note)
+    }
+
+    func testPaymentsThatCannotBeConvertedKeepTheirOwnCurrency() async throws {
+        let month = try await loadMonth([.usd, .usd], deps: AppDependencies(inMemory: true))
+        XCTAssertEqual(month.totalMinor, 4_000)
+        XCTAssertEqual(month.totalText, Formatters.money(minor: 4_000, currency: .usd))
+        XCTAssertNil(month.note)
+    }
+
     func testNoPaymentsMeansNoMonth() async throws {
         let deps = AppDependencies(inMemory: true)
         try await deps.bootstrap()

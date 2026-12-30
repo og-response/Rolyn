@@ -432,6 +432,13 @@ final class AppSettings {
         PeriodSettings(firstWeekday: firstWeekday, startDayOfMonth: startDayOfMonth)
     }
 
+    func budgetCurrency(in accounts: [Account]) -> Currency {
+        let account = accounts.first(where: { $0.id == selectedAccountId })
+            ?? accounts.first(where: \.isMain)
+            ?? accounts.first
+        return account?.currency ?? mainCurrency
+    }
+
     private func publishWidgetStyle() {
         let style = WidgetStyle(
             light: WidgetStyle.Palette(theme.palette(dark: false)),

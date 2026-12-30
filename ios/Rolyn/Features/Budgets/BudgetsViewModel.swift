@@ -82,7 +82,7 @@ final class BudgetsViewModel {
 
             let scope = try await deps.activeScope(settings: settings)
             workspaceId = scope.workspace.id
-            currency = selectedCurrency(in: scope.accounts)
+            currency = settings.budgetCurrency(in: scope.accounts)
             categories = try await deps.categories.all(workspaceId: scope.workspace.id)
             targets = BudgetTarget.index(categories)
             budgets = try await deps.monthlyBudgets(workspaceId: scope.workspace.id, now: now, settings: settings)
@@ -231,13 +231,5 @@ final class BudgetsViewModel {
     private func refreshAvailableTargets() {
         let taken = Set(budgets.filter { $0.id != editing?.id }.map(\.categoryId))
         availableTargets = BudgetTarget.choices(in: categories, taken: taken)
-    }
-
-    private func selectedCurrency(in accounts: [Account]) -> Currency {
-        if let id = settings.selectedAccountId,
-           let account = accounts.first(where: { $0.id == id }) {
-            return account.currency
-        }
-        return accounts.first(where: \.isMain)?.currency ?? accounts.first?.currency ?? AppSettings.shared.mainCurrency
     }
 }
