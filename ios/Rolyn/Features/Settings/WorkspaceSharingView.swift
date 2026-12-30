@@ -32,6 +32,11 @@ struct WorkspaceSharingView: View {
         WorkspacesViewModel.sharingPresentation(descriptor: descriptor, collaboration: collaboration)
     }
 
+    private static var invitesSupported: Bool {
+        guard #available(iOS 26.0, *) else { return false }
+        return true
+    }
+
     private var canInvite: Bool { descriptor.map { !$0.ready || $0.isOwner } ?? true }
 
     var body: some View {
@@ -57,7 +62,10 @@ struct WorkspaceSharingView: View {
                         .font(DS.Font.system(size: 14))
                         .foregroundStyle(DS.Colors.textSecondary)
                 }
-                if canInvite {
+                if canInvite, !Self.invitesSupported {
+                    Text(WorkspaceSharingError.inviteNeedsNewerSystem.localizedDescription)
+                        .font(DS.Font.system(size: 14)).foregroundStyle(DS.Colors.textSecondary)
+                } else if canInvite {
                     Button("Invite someone") {
                         preparing = true
                         Task {

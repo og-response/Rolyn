@@ -31,7 +31,7 @@ struct SharedEnvelope: Codable, Equatable, Sendable {
 
 enum WorkspaceSharingError: LocalizedError {
     case invalidData, unsupportedVersion, crossWorkspaceTransfer, migrationInProgress
-    case unavailable, ownerOnly, ownerManagesAccess, pendingChanges, accountChanged, sharedSpacesExist, sharedDataPending
+    case unavailable, inviteNeedsNewerSystem, ownerOnly, ownerManagesAccess, pendingChanges, accountChanged, sharedSpacesExist, sharedDataPending
     case iCloudUnavailable, iCloudRestricted, iCloudTemporarilyUnavailable
     var errorDescription: String? {
         switch self {
@@ -40,6 +40,7 @@ enum WorkspaceSharingError: LocalizedError {
         case .crossWorkspaceTransfer: "Transfers between this workspace and another workspace must be resolved before sharing."
         case .migrationInProgress: "This workspace is being moved to iCloud sharing. Please wait and retry."
         case .unavailable: "This shared workspace is not available. Connect to iCloud and retry."
+        case .inviteNeedsNewerSystem: "Invite links need iOS 26 or later. You can still join a shared workspace from someone else's link."
         case .ownerOnly: "Only the owner can delete this workspace. Use Leave to stop participating."
         case .ownerManagesAccess: "Only the owner can cancel invitations or remove people."
         case .pendingChanges: "Some changes have not reached iCloud yet. Please retry when connected."

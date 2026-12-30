@@ -2,8 +2,14 @@ import SwiftUI
 import FoundationModels
 
 enum BankNotificationReadiness: Equatable {
-    case ready, turnOnAppleIntelligence, preparing, unsupportedDevice
+    case ready, turnOnAppleIntelligence, preparing, unsupportedDevice, needsNewerSystem
 
+    static var current: Self {
+        guard #available(iOS 27.0, *) else { return .needsNewerSystem }
+        return Self(SystemLanguageModel.default.availability)
+    }
+
+    @available(iOS 26.0, *)
     init(_ availability: SystemLanguageModel.Availability) {
         switch availability {
         case .available: self = .ready
@@ -19,6 +25,7 @@ enum BankNotificationReadiness: Equatable {
         case .turnOnAppleIntelligence: "Turn on Apple Intelligence"
         case .preparing: "Apple Intelligence is getting ready"
         case .unsupportedDevice: "Not available on this device"
+        case .needsNewerSystem: "Needs a newer iOS"
         }
     }
 
@@ -28,12 +35,13 @@ enum BankNotificationReadiness: Equatable {
         case .turnOnAppleIntelligence: "Open Settings → Apple Intelligence & Siri and turn it on, then come back."
         case .preparing: "iOS is still downloading the model. Keep the device on Wi‑Fi and charging, then come back."
         case .unsupportedDevice: "Bank notifications need a device that supports Apple Intelligence."
+        case .needsNewerSystem: "Bank notifications need iOS 27 or later and a device that supports Apple Intelligence."
         }
     }
 }
 
 struct BankNotificationsView: View {
-    @State private var readiness = BankNotificationReadiness(SystemLanguageModel.default.availability)
+    @State private var readiness = BankNotificationReadiness.current
     @State private var installURL: URL?
     @State private var errorMessage: String?
     @Environment(\.scenePhase) private var scenePhase
@@ -86,7 +94,7 @@ struct BankNotificationsView: View {
         .navigationTitle("Bank notifications")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { readiness = BankNotificationReadiness(SystemLanguageModel.default.availability) }
+            if phase == .active { readiness = BankNotificationReadiness.current }
         }
         .sheet(item: Binding(get: { installURL.map(InstallItem.init) }, set: { installURL = $0?.url })) { item in
             ApplePayShortcutInstaller(url: item.url, onFailure: { message in

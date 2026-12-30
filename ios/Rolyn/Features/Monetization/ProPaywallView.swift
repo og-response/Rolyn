@@ -178,8 +178,10 @@ struct ProPaywallView: View {
             VStack(spacing: 0) {
                 benefit("doc.text.viewfinder", "Unlimited receipt scans", "Snap any receipt, no monthly cap.")
                 RowSeparator()
-                benefit("waveform", "Voice answers by Claude", "In the monthly and yearly plans.")
-                RowSeparator()
+                if OlynClaudeConsent.isClaudeSupported {
+                    benefit("waveform", "Voice answers by Claude", "In the monthly and yearly plans.")
+                    RowSeparator()
+                }
                 benefit("chart.line.uptrend.xyaxis", "Full analytics history", "Every period, not just the last 30 days.")
                 RowSeparator()
                 benefit("infinity", "No limits", "Workspaces, wallets, recurring payments and rules.")

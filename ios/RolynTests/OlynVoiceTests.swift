@@ -22,6 +22,6 @@ final class OlynVoiceTests: XCTestCase {
         XCTAssertNotNil(VoiceLanguage(rawValue: "uk-UA"))
         let available = await VoiceLanguageModels.available()
         XCTAssertFalse(available.contains { $0.rawValue.hasPrefix("ru") })
-        XCTAssertFalse(ClaudeAssistant.onDeviceLanguageRule.contains("Russian"))
+        if #available(iOS 27.0, *) { XCTAssertFalse(ClaudeAssistant.onDeviceLanguageRule.contains("Russian")) }
     }
 }

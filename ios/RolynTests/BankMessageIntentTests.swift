@@ -1,6 +1,7 @@
 import XCTest
 @testable import Rolyn
 
+@available(iOS 27.0, *)
 @MainActor
 final class BankMessageIntentTests: XCTestCase {
     private var saved: [OlynRequest.Expense] = []

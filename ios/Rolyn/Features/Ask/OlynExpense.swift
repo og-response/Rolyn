@@ -86,7 +86,7 @@ extension AppDependencies {
         try await transactions.save(transaction)
         return OlynExpenseReceipt(
             id: id, title: expense.title, money: money, accountName: account.name,
-            categoryName: category?.name, categoryIcon: category?.icon ?? (expense.isIncome ? "banknote" : "receipt"),
+            categoryName: category?.name, categoryIcon: category?.icon ?? (expense.isIncome ? "banknote" : "doc.text"),
             categoryColor: category?.colorHex ?? 0x467D80, isIncome: expense.isIncome
         )
     }

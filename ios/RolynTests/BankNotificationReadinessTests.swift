@@ -2,6 +2,7 @@ import XCTest
 import FoundationModels
 @testable import Rolyn
 
+@available(iOS 26.0, *)
 final class BankNotificationReadinessTests: XCTestCase {
     func testOnlyAnAvailableModelAllowsSetup() {
         XCTAssertEqual(BankNotificationReadiness(.available), .ready)

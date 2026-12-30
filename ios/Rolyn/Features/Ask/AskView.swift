@@ -53,14 +53,23 @@ struct AskView: View {
             guard model == nil else { return }
             _ = try? await deps.activeScope(settings: settings)
             guard !Task.isCancelled else { return }
-            let load: AssistantTools.Loader = { [deps, settings] history in
-                try await AssistantContext.load(deps: deps, settings: settings, history: history)
+            var askClaude, askOnDevice: ((String) async throws -> OlynClaudeReply)?
+            var resetClaude: () -> Void = {}
+            var resetOnDevice: () -> Void = {}
+            if #available(iOS 27.0, *) {
+                let load: AssistantTools.Loader = { [deps, settings] history in
+                    try await AssistantContext.load(deps: deps, settings: settings, history: history)
+                }
+                let save: AssistantTools.Saver = { [deps, settings] operation in
+                    try await deps.recordOlynExpense(operation, id: UUID(), settings: settings, stillInScope: { true })
+                }
+                let assistant = ClaudeAssistant(engine: .claude, save: save, loadContext: load)
+                let onDevice = ClaudeAssistant(engine: .onDevice, save: save, loadContext: load)
+                askClaude = { try await assistant.answer($0) }
+                resetClaude = { assistant.reset() }
+                if Self.useOnDevice { askOnDevice = { try await onDevice.answer($0) } }
+                resetOnDevice = { onDevice.reset() }
             }
-            let save: AssistantTools.Saver = { [deps, settings] operation in
-                try await deps.recordOlynExpense(operation, id: UUID(), settings: settings, stillInScope: { true })
-            }
-            let assistant = ClaudeAssistant(engine: .claude, save: save, loadContext: load)
-            let onDevice = ClaudeAssistant(engine: .onDevice, save: save, loadContext: load)
             model = OlynChatModel(
                 scopeIdentity: { scopeIdentity },
                 loadContext: { history in
@@ -69,11 +78,11 @@ struct AskView: View {
                 saveExpense: { expense, id, stillInScope in
                     try await deps.recordOlynExpense(expense, id: id, settings: settings, stillInScope: stillInScope)
                 },
-                askClaude: { try await assistant.answer($0) },
-                resetClaude: { assistant.reset() },
+                askClaude: askClaude,
+                resetClaude: resetClaude,
                 claudeEnabled: claudeAutomatic,
-                askOnDevice: Self.useOnDevice ? { try await onDevice.answer($0) } : nil,
-                resetOnDevice: { onDevice.reset() },
+                askOnDevice: askOnDevice,
+                resetOnDevice: resetOnDevice,
                 quota: ClaudeQuota()
             )
             if listenOnOpen, let model { toggleVoice(model) }
@@ -290,6 +299,7 @@ struct AskView: View {
         }
     }
 
+    @available(iOS 27.0, *)
     private static var useOnDevice: Bool {
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("--ui-testing"), !UserDefaults.standard.bool(forKey: "olynOnDeviceInTests") { return false }
@@ -561,7 +571,7 @@ struct AskView: View {
                     .strokeBorder(composerFocused ? DS.Colors.accent : DS.Colors.hairline, lineWidth: 1)
                     .allowsHitTesting(false)
             }
-            answerMode(model)
+            if model.hasClaude { answerMode(model) }
         }
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)

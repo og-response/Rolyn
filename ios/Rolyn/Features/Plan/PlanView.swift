@@ -44,8 +44,8 @@ struct PlanView: View {
                     .padding(.bottom, DS.Spacing.xl)
                 }
                 .scrollIndicators(.hidden)
-                .scrollEdgeEffectStyle(.soft, for: .top)
-                .safeAreaBar(edge: .top, spacing: 0) { header }
+                .dsSoftScrollEdge(.top)
+                .dsPinnedBar(edge: .top, spacing: 0) { header }
             }
             .navigationTitle("Plan")
             .toolbarVisibility(.hidden, for: .navigationBar)
@@ -76,7 +76,7 @@ struct PlanView: View {
     }
 
     private var header: some View {
-        GlassEffectContainer(spacing: DS.Spacing.s) {
+        ControlGlassGroup(spacing: DS.Spacing.s) {
             HStack(spacing: DS.Spacing.s) {
                 GlassIconButton(systemName: "chevron.left", label: "Back", identifier: "plan.back") { dismiss() }
                 Text("Plan")

@@ -76,6 +76,7 @@ struct CloudKitWorkspaceSharingClient: WorkspaceSharingCloudClient {
         return .init(share: saved, collaboration: Self.collaboration(for: saved, isOwner: isOwner))
     }
     func addInviteLink(to share: CKShare) async throws -> (WorkspaceCloudShare, URL) {
+        guard #available(iOS 26.0, *) else { throw WorkspaceSharingError.inviteNeedsNewerSystem }
         let invitee = CKShare.Participant.oneTimeURLParticipant()
         invitee.permission = .readWrite
         share.addParticipant(invitee)

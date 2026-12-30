@@ -16,6 +16,8 @@ The chat reads a fresh local summary through the workspace router for each suppo
 
 ## Claude agent
 
+Claude needs iOS 27 or macOS 27. On older systems Rolyn answers with its local templates and the chat has no Claude menu.
+
 Claude answers every question except a typed expense. It gets the user's own words, in any language, and calls read-only Rolyn tools: balances, spending (three cycles, or 1 to 24 trailing months, or all history), budgets, subscriptions, the saved loan and loan overpayment scenarios. Each tool call re-reads the ledger in the current scope. The instructions allow only numbers from tool results, keep currencies separate and keep the topic to Rolyn finances. Claude has no write tools.
 
 The model is Claude Haiku 5.5 through App Attest. `ClaudeAssistant.clientID` is public and works only in the released app: Apple attests the team and the bundle ID. A build of your own answers with the on-device model or the local templates; to use Claude in it, register your app with Anthropic and put in your own client ID. One session lasts for one chat, so follow-up questions keep their context. Clearing the chat or changing scope ends the session.

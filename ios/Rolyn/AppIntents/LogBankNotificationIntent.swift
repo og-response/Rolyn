@@ -37,8 +37,17 @@ struct LogBankNotificationIntent: AppIntent {
     }
 }
 
-@Generable
 struct BankNotificationOperation: Equatable {
+    var isOperation: Bool
+    var amount: String
+    var currency: String
+    var merchant: String
+    var isIncome: Bool
+}
+
+@available(iOS 26.0, *)
+@Generable
+struct GeneratedBankOperation {
     @Guide(description: "true only for money that already moved: a card payment, BLIK payment, transfer, withdrawal, salary or refund. false for codes, confirmation requests, login alerts, declined payments and ads")
     var isOperation: Bool
     @Guide(description: "The amount exactly as written, without the currency, e.g. 24,50")
@@ -49,17 +58,22 @@ struct BankNotificationOperation: Equatable {
     var merchant: String
     @Guide(description: "true only for money received: salary, refund, incoming transfer")
     var isIncome: Bool
+
+    var operation: BankNotificationOperation {
+        .init(isOperation: isOperation, amount: amount, currency: currency, merchant: merchant, isIncome: isIncome)
+    }
 }
 
 @MainActor
 struct BankNotificationReader {
     enum Failure: Error, LocalizedError, Equatable {
-        case empty, appleIntelligenceOff
+        case empty, appleIntelligenceOff, needsNewerSystem
 
         var errorDescription: String? {
             switch self {
             case .empty: "Rolyn received an empty notification. In the automation, connect Title, Subtitle and Body."
             case .appleIntelligenceOff: "Turn on Apple Intelligence in Settings so Rolyn can read your bank notifications on this device."
+            case .needsNewerSystem: "Reading bank notifications needs iOS 27 or later."
             }
         }
     }
@@ -81,9 +95,10 @@ struct BankNotificationReader {
     """
 
     static func onDevice(_ text: String) async throws -> BankNotificationOperation {
+        guard #available(iOS 27.0, *) else { throw Failure.needsNewerSystem }
         guard case .available = SystemLanguageModel.default.availability else { throw Failure.appleIntelligenceOff }
         let session = LanguageModelSession(model: .default, instructions: instructions)
-        return try await session.respond(to: text, generating: BankNotificationOperation.self).content
+        return try await session.respond(to: text, generating: GeneratedBankOperation.self).content.operation
     }
 
     func record(_ notification: String) async throws -> String {

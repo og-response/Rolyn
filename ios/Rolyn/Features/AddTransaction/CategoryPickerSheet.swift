@@ -97,10 +97,10 @@ struct CategoryPickerSheet: View {
                 .padding(.vertical, DS.Spacing.s)
             }
             .scrollIndicators(.hidden)
-            .scrollEdgeEffectStyle(.soft, for: .bottom)
+            .dsSoftScrollEdge(.bottom)
             .scrollDismissesKeyboard(.immediately)
             .background { AuraBackground() }
-            .safeAreaBar(edge: .bottom) {
+            .dsPinnedBar(edge: .bottom) {
                 if !isSearching { doneButton }
             }
             .navigationTitle("Category")

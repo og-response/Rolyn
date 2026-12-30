@@ -48,6 +48,26 @@ extension View {
     ) -> some View {
         modifier(SelectedFill(shape: shape, active: active, tint: tint))
     }
+
+    @ViewBuilder
+    func dsSoftScrollEdge(_ edges: Edge.Set) -> some View {
+        if #available(iOS 26.0, *) {
+            scrollEdgeEffectStyle(.soft, for: edges)
+        } else {
+            self
+        }
+    }
+
+    @ViewBuilder
+    func dsPinnedBar<Bar: View>(edge: VerticalEdge, spacing: CGFloat? = nil, @ViewBuilder content: () -> Bar) -> some View {
+        if #available(iOS 26.0, *) {
+            safeAreaBar(edge: edge, spacing: spacing, content: content)
+        } else {
+            safeAreaInset(edge: edge, spacing: 0) {
+                content().frame(maxWidth: .infinity).background { SoftBarBackground(edge: edge) }
+            }
+        }
+    }
 }
 
 private struct FloatingGlass<S: InsettableShape>: ViewModifier {
@@ -57,12 +77,12 @@ private struct FloatingGlass<S: InsettableShape>: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if reduceTransparency {
-            content.dsSurface(in: shape, fill: DS.Colors.cardElevated, elevation: .raised)
-        } else {
+        if #available(iOS 26.0, *), !reduceTransparency {
             content
                 .glassEffect(.regular, in: shape)
                 .shadow(color: .black.opacity(scheme == .dark ? 0.5 : 0.14), radius: 20, y: 12)
+        } else {
+            content.dsSurface(in: shape, fill: DS.Colors.cardElevated, elevation: .raised)
         }
     }
 }
@@ -74,10 +94,10 @@ private struct ControlGlass<S: InsettableShape>: ViewModifier {
 
     @ViewBuilder
     func body(content: Content) -> some View {
-        if reduceTransparency {
-            content.dsSurface(in: shape, fill: tint ?? DS.Colors.pill)
-        } else {
+        if #available(iOS 26.0, *), !reduceTransparency {
             content.glassEffect(.regular.tint(tint).interactive(), in: shape)
+        } else {
+            content.dsSurface(in: shape, fill: tint ?? DS.Colors.pill)
         }
     }
 }
@@ -109,6 +129,38 @@ private struct SelectedFill<S: InsettableShape>: ViewModifier {
             content.background(tint, in: shape)
         } else {
             content.dsSurface(in: shape, fill: DS.Colors.trayThumb)
+        }
+    }
+}
+
+private struct SoftBarBackground: View {
+    let edge: VerticalEdge
+
+    var body: some View {
+        Rectangle()
+            .fill(.ultraThinMaterial)
+            .mask {
+                LinearGradient(
+                    stops: [.init(color: .black, location: 0.5), .init(color: .clear, location: 1)],
+                    startPoint: edge == .top ? .top : .bottom,
+                    endPoint: edge == .top ? .bottom : .top
+                )
+            }
+            .padding(edge == .top ? .bottom : .top, -DS.Spacing.l)
+            .ignoresSafeArea(edges: edge == .top ? .top : .bottom)
+            .allowsHitTesting(false)
+    }
+}
+
+struct ControlGlassGroup<Content: View>: View {
+    let spacing: CGFloat
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        if #available(iOS 26.0, *) {
+            GlassEffectContainer(spacing: spacing) { content }
+        } else {
+            content
         }
     }
 }

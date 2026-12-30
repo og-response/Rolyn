@@ -25,15 +25,18 @@ final class OlynScreenshotTests: XCTestCase {
         #if !targetEnvironment(macCatalyst)
         throw XCTSkip("Claude uses App Attest, which runs on a Mac or a device")
         #else
+        guard #available(iOS 27.0, *) else { throw XCTSkip("Claude needs iOS 27") }
         try await recordsBlik(with: .claude)
         #endif
     }
 
     func testAppleModelRecordsTheBlikPaymentFromTheScreenshot() async throws {
         try LiveAppleModel.require()
+        guard #available(iOS 27.0, *) else { return }
         try await recordsBlik(with: .onDevice)
     }
 
+    @available(iOS 27.0, *)
     private func recordsBlik(with engine: ClaudeAssistant.Engine) async throws {
         do {
         guard let data = FileManager.default.contents(atPath: sample) else { throw XCTSkip("Set OLYN_SCREENSHOT_SAMPLE to a bank notification screenshot") }

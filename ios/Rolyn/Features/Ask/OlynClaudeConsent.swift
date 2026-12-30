@@ -1,6 +1,11 @@
 import Foundation
 
 enum OlynClaudeConsent {
+    static var isClaudeSupported: Bool {
+        guard #available(iOS 27.0, *) else { return false }
+        return true
+    }
+
     static let consentKey = "olynClaudeConsent"
     static let automaticKey = "olynClaudeAutomatic"
 

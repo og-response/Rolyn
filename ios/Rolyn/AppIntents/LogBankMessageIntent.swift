@@ -16,6 +16,7 @@ struct LogBankMessageIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard #available(iOS 27.0, *) else { throw BankMessageNeedsNewerSystem() }
         let deps = AppDependencies.shared
         let settings = AppSettings.shared
         let reply = try await BankMessageRecorder.live(deps: deps, settings: settings).record(text)
@@ -23,6 +24,11 @@ struct LogBankMessageIntent: AppIntent {
     }
 }
 
+struct BankMessageNeedsNewerSystem: LocalizedError {
+    var errorDescription: String? { "Reading bank messages needs iOS 27 or later." }
+}
+
+@available(iOS 27.0, *)
 @MainActor
 struct BankMessageRecorder {
     enum Failure: Error, LocalizedError {

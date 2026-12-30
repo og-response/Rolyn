@@ -114,7 +114,7 @@ struct AddTransactionView: View {
     }
 
     private var header: some View {
-        GlassEffectContainer(spacing: DS.Spacing.s) {
+        ControlGlassGroup(spacing: DS.Spacing.s) {
             HStack(spacing: DS.Spacing.s) {
                 GlassIconButton(systemName: "xmark", label: "Close", identifier: "add.close") { dismiss() }
                 EntryKindSwitch(viewModel: viewModel)

@@ -2,8 +2,8 @@ name: Rolyn
 options:
   bundleIdPrefix: com.ostinos
   deploymentTarget:
-    iOS: "27.0"
-    macOS: "27.0"
+    iOS: "18.0"
+    macOS: "15.0"
   createIntermediateGroups: true
 settings:
   base:

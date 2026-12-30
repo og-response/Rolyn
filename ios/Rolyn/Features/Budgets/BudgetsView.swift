@@ -34,7 +34,7 @@ struct BudgetsView: View {
                 .padding(.bottom, DS.Spacing.xl)
             }
             .scrollIndicators(.hidden)
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .dsSoftScrollEdge(.top)
         }
         .navigationTitle("Budgets")
         .navigationBarTitleDisplayMode(.inline)

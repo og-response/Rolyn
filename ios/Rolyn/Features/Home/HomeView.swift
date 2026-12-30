@@ -169,8 +169,8 @@ struct HomeView: View {
             .animation(DS.Motion.spring, value: viewModel.focusedCardId)
         }
         .scrollIndicators(.hidden)
-        .scrollEdgeEffectStyle(.soft, for: .top)
-        .safeAreaBar(edge: .top, spacing: 0) {
+        .dsSoftScrollEdge(.top)
+        .dsPinnedBar(edge: .top, spacing: 0) {
             header(viewModel)
                 .padding(.horizontal, DS.Spacing.margin)
                 .padding(.bottom, DS.Spacing.s)
@@ -232,7 +232,7 @@ struct HomeView: View {
     }
 
     private func header(_ viewModel: HomeViewModel) -> some View {
-        GlassEffectContainer(spacing: DS.Spacing.s) {
+        ControlGlassGroup(spacing: DS.Spacing.s) {
             HStack(spacing: DS.Spacing.s) {
                 workspaceMenu(viewModel)
 

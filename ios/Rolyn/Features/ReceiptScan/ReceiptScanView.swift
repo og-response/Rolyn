@@ -61,9 +61,9 @@ struct ReceiptScanView: View {
         }
         .scrollIndicators(.hidden)
         .scrollDismissesKeyboard(.immediately)
-        .scrollEdgeEffectStyle(.soft, for: .all)
-        .safeAreaBar(edge: .top) { header(title: "Receipt", canRescan: true) }
-        .safeAreaBar(edge: .bottom) { confirmButton }
+        .dsSoftScrollEdge(.all)
+        .dsPinnedBar(edge: .top) { header(title: "Receipt", canRescan: true) }
+        .dsPinnedBar(edge: .bottom) { confirmButton }
         .keyboardDoneButton()
         .sheet(isPresented: $showDatePicker) {
             DatePicker("", selection: $viewModel.date, in: ...Date(), displayedComponents: .date)
@@ -307,7 +307,7 @@ struct ReceiptScanView: View {
                 .font(DS.Font.role(.headline))
                 .foregroundStyle(DS.Colors.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            GlassEffectContainer(spacing: DS.Spacing.s) {
+            ControlGlassGroup(spacing: DS.Spacing.s) {
                 HStack {
                     GlassIconButton(systemName: "xmark", label: "Close", identifier: "receipt.close", action: onCancel)
                     Spacer()

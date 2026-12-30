@@ -72,6 +72,8 @@ final class OlynChatModel {
         self.claudeEnabled = claudeEnabled && askClaude != nil
     }
 
+    var hasClaude: Bool { askClaude != nil }
+
     var canSend: Bool {
         (!busy || route == .waiting) && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && draft.count <= Self.inputLimit
     }

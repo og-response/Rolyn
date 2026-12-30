@@ -5,7 +5,7 @@ struct EntryChips: View {
     let onNeedsPro: () -> Void
 
     var body: some View {
-        GlassEffectContainer(spacing: DS.Spacing.s) {
+        ControlGlassGroup(spacing: DS.Spacing.s) {
             HStack(spacing: DS.Spacing.s) {
                 Button { viewModel.showDatePicker = true } label: {
                     EntryChip(systemName: "calendar", title: viewModel.dateText)
