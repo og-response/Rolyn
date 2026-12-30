@@ -1,0 +1,23 @@
+{
+  "packages": {
+    "Rolyn Apple Pay.shortcut": {
+      "bundle_identifier": "com.ostinos.rolyn.app",
+      "signed_sha256": "ff891c9ca70967a198b989052a8938ec9634e6b872d4604b2ab5fc940be05af5",
+      "source_sha256": "e7005b719147f27d1cf09dd63de77e9a801e0c4e7e73cd21ace19c2196582caf",
+      "team_identifier": "9M9598WD8K"
+    },
+    "Rolyn Bank.shortcut": {
+      "bundle_identifier": "com.ostinos.rolyn.app",
+      "signed_sha256": "5024c8f96dfa354f0b75d38b97d91d0f19548833e0adaae5158395b90a023ce7",
+      "source_sha256": "51193893a0dde6e467b41f69696a73ddfc4a542a54bb41d9670ed950615d16b2",
+      "team_identifier": "9M9598WD8K"
+    },
+    "Rolyn Wallet.shortcut": {
+      "bundle_identifier": "com.ostinos.rolyn.app",
+      "signed_sha256": "04e2854db0bf0532d8428ede5c080710aeef4733316e4ac134c96b7d9b9e0edb",
+      "source_sha256": "9736b5731255176ed6d46bb2bcdb2749e6dfe1e8b4fa0e239e5190b8be12bbf0",
+      "team_identifier": "9M9598WD8K"
+    }
+  },
+  "version": 1
+}
