@@ -166,11 +166,11 @@ private struct VoiceLanguageRow: View {
     @State private var downloading = false
     @State private var failed = false
 
-    private var language: VoiceLanguage { VoiceLanguage(rawValue: code) ?? .preferred }
+    private var language: VoiceLanguage { VoiceLanguageModels.resolved(code) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Picker("Speech language", selection: $code) {
+            Picker("Speech language", selection: Binding(get: { language.rawValue }, set: { code = $0 })) {
                 ForEach(languages.isEmpty ? [language] : languages) { Text($0.title).tag($0.rawValue) }
             }
             .accessibilityIdentifier("settings.voiceLanguage")

@@ -1,0 +1,320 @@
+diff --git a/src/ffi.rs b/src/ffi.rs
+index 4d4f8cc..bbcbdd8 100644
+--- a/src/ffi.rs
++++ b/src/ffi.rs
+@@ -200,8 +200,6 @@ pub extern "C" fn tinyasr_version() -> u32 {
+ pub unsafe extern "C" fn tinyasr_load(
+     asr: *const u8,
+     asr_len: usize,
+-    vad: *const u8,
+-    vad_len: usize,
+     err: *mut c_char,
+     err_len: usize,
+ ) -> *mut Models {
+@@ -210,7 +208,6 @@ pub unsafe extern "C" fn tinyasr_load(
+         let f = unsafe {
+             Files {
+                 asr: bytes(asr, asr_len).ok_or("no recognizer model")?,
+-                vad: bytes(vad, vad_len).ok_or("no VAD model")?,
+             }
+         };
+         Models::load(f)
+@@ -232,21 +229,16 @@ pub unsafe extern "C" fn tinyasr_load(
+ #[unsafe(no_mangle)]
+ pub unsafe extern "C" fn tinyasr_load_file(
+     asr_path: *const c_char,
+-    vad_path: *const c_char,
+     err: *mut c_char,
+     err_len: usize,
+ ) -> *mut Models {
+     let r = (|| {
+         // SAFETY: caller passes null or NUL-terminated UTF-8 path strings.
+         let asr = unsafe { text(asr_path) };
+-        let vad = unsafe { text(vad_path) };
+         if asr.is_empty() {
+             return Err("no recognizer model");
+         }
+-        if vad.is_empty() {
+-            return Err("no VAD model");
+-        }
+-        Models::load_file(asr, vad)
++        Models::load_file(asr)
+     })();
+     match r {
+         Ok(m) => Box::into_raw(Box::new(m)),
+diff --git a/src/lib.rs b/src/lib.rs
+index 1928d30..dad6564 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -46,7 +46,6 @@ mod compat;
+ mod context;
+ mod fbank;
+ mod kernels;
+-pub mod lid;
+ mod model;
+ #[cfg(feature = "c-api")]
+ mod ffi;
+@@ -54,7 +53,6 @@ mod file;
+ // a static library without std carries its allocator (the host's malloc) and panic handler
+ #[cfg(all(not(feature = "std"), not(target_arch = "wasm32"), not(test)))]
+ mod no_std_runtime;
+-mod onnx;
+ mod par;
+ mod pool;
+ mod session;
+@@ -140,8 +138,6 @@ pub struct Files<'a> {
+     /// The recognizer (.tzf, uncompressed). If it has no end-of-turn head (`eou_head.*`, v5.6 on), a sentence ends
+     /// only after 1.6 s of silence.
+     pub asr: &'a [u8],
+-    /// silero_vad.onnx (v5 or v6).
+-    pub vad: &'a [u8],
+ }
+ 
+ /// The loaded models; read-only, so one instance can serve several sessions.
+@@ -157,7 +153,7 @@ impl Models {
+     pub fn load(f: Files) -> Result<Models, &'static str> {
+         Ok(Models {
+             asr: crate::model::Model::from_bytes(f.asr)?,
+-            vad: Vad::from_onnx(f.vad)?,
++            vad: Vad,
+             para: None,
+             #[cfg(feature = "std")]
+             exec: None,
+@@ -167,11 +163,10 @@ impl Models {
+     /// Load models directly from disk paths. The `.tzf` recognizer is streamed one tensor at a time so the full raw
+     /// file is never held in RAM alongside the packed model.
+     #[cfg(feature = "std")]
+-    pub fn load_file(asr: impl AsRef<std::path::Path>, vad: impl AsRef<std::path::Path>) -> Result<Models, &'static str> {
+-        let vad_bytes = std::fs::read(vad).map_err(|_| "vad file: cannot read")?;
++    pub fn load_file(asr: impl AsRef<std::path::Path>) -> Result<Models, &'static str> {
+         Ok(Models {
+             asr: crate::model::Model::from_file(asr.as_ref())?,
+-            vad: Vad::from_onnx(&vad_bytes)?,
++            vad: Vad,
+             para: None,
+             exec: None,
+         })
+diff --git a/src/vad.rs b/src/vad.rs
+index 2acc62e..b10ff30 100644
+--- a/src/vad.rs
++++ b/src/vad.rs
+@@ -1,48 +1,39 @@
+-//! Silero VAD v5 / v6 (16 kHz branch of silero_vad.onnx): speech probability per 512-sample chunk.
+-//!
+-//! STFT as a convolution (256-sample window, hop 128) -> magnitude -> 4 convolutions (k=3) with ReLU -> LSTM cell
+-//! (128) -> ReLU -> linear -> sigmoid. The model sees 64 samples of the previous chunk before each chunk.
+-
+-use alloc::vec;
+-use alloc::vec::Vec;
+-
+-use crate::kernels::{Packed, gemm, sigmoid, tanh};
++//! Speech / silence by loudness: how far a 512-sample chunk is above the background noise, as a value in 0..1.
++//! No model file. Chunk level: RMS of the first difference (drops hum and rumble). The noise floor falls at once
++//! and rises slowly, so words do not lift it. A recording that starts with speech is speech from its first chunk.
+ 
+ #[cfg(not(feature = "std"))]
+ use crate::compat::F32Ext;
+-use crate::onnx::Graph;
+ 
+ pub const CHUNK: usize = 512;
+-const CTX: usize = 64;
+-const H: usize = 128;
+ 
+-struct Conv {
+-    w: Packed, // out x (in * 3), [in channel][tap]
+-    b: Vec<f32>,
+-    stride: usize,
+-}
++/// dB above the noise floor where the value is 0.5.
++const ABOVE: f32 = 9.0;
++/// dB per 2.7x change of the odds.
++const SLOPE: f32 = 2.0;
++/// The floor starts at most here and never goes below `SILENCE` (dBFS).
++const START: f32 = -58.0;
++const SILENCE: f32 = -75.0;
++/// dB per chunk (32 ms) the floor rises.
++const RISE: f32 = 0.12;
++/// Chunks a loud chunk keeps the value up: quiet word ends and short pauses.
++const HOLD: u8 = 10;
+ 
+-pub struct Vad {
+-    basis: Packed, // 258 x 256: rows 0..129 real, 129..258 imaginary
+-    convs: Vec<Conv>,
+-    w_ih: Packed,
+-    w_hh: Packed,
+-    b: Vec<f32>, // b_ih + b_hh
+-    out_w: Vec<f32>,
+-    out_b: f32,
+-}
++#[derive(Clone, Default)]
++pub struct Vad;
+ 
+ /// The running state of one audio stream.
+ #[derive(Clone)]
+ pub struct VadState {
+-    h: Vec<f32>,
+-    c: Vec<f32>,
+-    ctx: Vec<f32>,
++    floor: f32,
++    last: f32,
++    held: f32,
++    hold: u8,
+ }
+ 
+ impl VadState {
+     pub fn new() -> VadState {
+-        VadState { h: vec![0.0; H], c: vec![0.0; H], ctx: vec![0.0; CTX] }
++        VadState { floor: START, last: 0.0, held: 0.0, hold: 0 }
+     }
+ }
+ 
+@@ -53,99 +44,62 @@ impl Default for VadState {
+ }
+ 
+ impl Vad {
+-    #[cold]
+-    pub fn from_onnx(b: &[u8]) -> Result<Vad, &'static str> {
+-        let g = Graph::parse(b)?;
+-        // weights of the 16 kHz branch: v6 prefixes them with "16k/", v5 with "If_0_then_branch__Inline_0__"
+-        let pfx = if g.tensor("16k/stft.forward_basis_buffer").is_ok() {
+-            "16k/"
+-        } else {
+-            "If_0_then_branch__Inline_0__"
+-        };
+-        let w = |name: &str| -> Result<Vec<f32>, &'static str> {
+-            let mut key = alloc::string::String::from(pfx);
+-            key.push_str(name);
+-            Ok(g.tensor(&key).map_err(|_| "silero_vad.onnx: weights not found (Silero VAD v5 or v6 expected)")?.f32s())
+-        };
+-        // a weight of exactly n values
+-        let wn = |name: &str, n: usize| -> Result<Vec<f32>, &'static str> {
+-            let v = w(name)?;
+-            if v.len() == n { Ok(v) } else { Err("silero_vad.onnx: a weight has an unexpected size (Silero VAD v5 or v6 expected)") }
+-        };
+-        let basis = wn("stft.forward_basis_buffer", 258 * 256)?;
+-        let mut convs = Vec::new();
+-        for (i, (cin, cout, stride)) in [(129, 128, 1), (128, 64, 2), (64, 64, 2), (64, 128, 1)].into_iter().enumerate() {
+-            let wt = wn(&crate::compat::cat_idx("encoder.", i, ".reparam_conv.weight"), cout * cin * 3)?;
+-            convs.push(Conv { w: Packed::from_rows(&wt, cout, cin * 3), b: wn(&crate::compat::cat_idx("encoder.", i, ".reparam_conv.bias"), cout)?, stride });
+-        }
+-        let (bi, bh) = (wn("decoder.rnn.bias_ih", 4 * H)?, wn("decoder.rnn.bias_hh", 4 * H)?);
+-        Ok(Vad {
+-            basis: Packed::from_rows(&basis, 258, 256),
+-            convs,
+-            w_ih: Packed::from_rows(&wn("decoder.rnn.weight_ih", 4 * H * H)?, 4 * H, H),
+-            w_hh: Packed::from_rows(&wn("decoder.rnn.weight_hh", 4 * H * H)?, 4 * H, H),
+-            b: bi.iter().zip(&bh).map(|(a, b)| a + b).collect(),
+-            out_w: wn("decoder.decoder.2.weight", H)?,
+-            out_b: wn("decoder.decoder.2.bias", 1)?[0],
+-        })
+-    }
+-
+-    /// Speech probability of the next 512 samples.
++    /// How likely the next 512 samples are speech.
+     pub fn chunk(&self, st: &mut VadState, x: &[f32]) -> f32 {
+         assert_eq!(x.len(), CHUNK);
+-        // context + chunk, reflect-padded by 64 on the right
+-        let n = CTX + CHUNK;
+-        let mut a = vec![0.0; n + 64];
+-        a[..CTX].copy_from_slice(&st.ctx);
+-        a[CTX..n].copy_from_slice(x);
+-        for i in 0..64 {
+-            a[n + i] = a[n - 2 - i];
+-        }
+-        st.ctx.copy_from_slice(&x[CHUNK - CTX..]);
+-        // STFT magnitudes: 4 frames x 129 bins (time-major)
+-        let t = (a.len() - 256) / 128 + 1;
+-        let mut frames = vec![0.0; t * 256];
+-        for (i, f) in frames.chunks_exact_mut(256).enumerate() {
+-            f.copy_from_slice(&a[i * 128..i * 128 + 256]);
++        let mut e = 0.0f32;
++        for &v in x {
++            let d = v - st.last;
++            st.last = v;
++            e += d * d;
+         }
+-        let spec = gemm(&frames, t, &self.basis, None);
+-        let mut h: Vec<f32> = spec.chunks_exact(258).flat_map(|r| (0..129).map(move |k| (r[k] * r[k] + r[129 + k] * r[129 + k]).sqrt())).collect();
+-        let (mut frames, mut ch) = (t, 129);
+-        for c in &self.convs {
+-            let out_t = (frames - 1) / c.stride + 1;
+-            let col = im2col(&h, frames, ch, out_t, c.stride);
+-            h = gemm(&col, out_t, &c.w, Some(&c.b));
+-            h.iter_mut().for_each(|v| *v = v.max(0.0));
+-            (frames, ch) = (out_t, c.w.n);
+-        }
+-        // one frame of 128 left: LSTM cell (gates i, f, g, o)
+-        let gi = gemm(&h[..H], 1, &self.w_ih, Some(&self.b));
+-        let gh = gemm(&st.h, 1, &self.w_hh, None);
+-        for j in 0..H {
+-            let g = |k: usize| gi[k * H + j] + gh[k * H + j];
+-            let (i, f, c, o) = (sigmoid(g(0)), sigmoid(g(1)), tanh(g(2)), sigmoid(g(3)));
+-            st.c[j] = f * st.c[j] + i * c;
+-            st.h[j] = o * tanh(st.c[j]);
++        let level = (10.0 * (e / CHUNK as f32 + 1e-12).log10()).max(SILENCE);
++        st.floor = if level < st.floor { level } else { (st.floor + RISE).min(level) };
++        let p = 1.0 / (1.0 + (-(level - st.floor - ABOVE) / SLOPE).exp());
++        if p >= st.held || st.hold == 0 {
++            st.held = p;
++            st.hold = HOLD;
++        } else {
++            st.hold -= 1;
+         }
+-        let z: f32 = st.h.iter().zip(&self.out_w).map(|(h, w)| h.max(0.0) * w).sum::<f32>() + self.out_b;
+-        sigmoid(z)
++        st.held
+     }
+ }
+ 
+-/// Rows of [channel][tap] for a k=3, pad=1 convolution over time-major input (frames x ch).
+-pub fn im2col(x: &[f32], frames: usize, ch: usize, out_frames: usize, stride: usize) -> Vec<f32> {
+-    let mut col = vec![0.0; out_frames * ch * 3];
+-    for (t, row) in col.chunks_exact_mut(ch * 3).enumerate() {
+-        for j in 0..3 {
+-            let src = (t * stride + j) as isize - 1;
+-            if src < 0 || src as usize >= frames {
+-                continue;
+-            }
+-            let s = &x[src as usize * ch..(src as usize + 1) * ch];
+-            for (i, v) in s.iter().enumerate() {
+-                row[i * 3 + j] = *v;
+-            }
+-        }
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use alloc::vec::Vec;
++
++    fn tone(level: f32, n: usize) -> Vec<f32> {
++        (0..n).map(|i| level * (i as f32 * 0.6).sin()).collect()
++    }
++
++    fn flags(x: &[f32]) -> Vec<bool> {
++        let mut st = VadState::new();
++        x.chunks_exact(CHUNK).map(|c| Vad.chunk(&mut st, c) > 0.5).collect()
++    }
++
++    #[test]
++    fn silence_is_not_speech() {
++        assert!(flags(&vec![0.0; CHUNK * 50]).iter().all(|f| !f));
++    }
++
++    #[test]
++    fn speech_from_the_first_chunk() {
++        assert!(flags(&tone(0.1, CHUNK * 20)).iter().all(|f| *f));
++    }
++
++    #[test]
++    fn silence_after_speech_ends_it() {
++        let mut x = tone(0.1, CHUNK * 20);
++        x.extend(vec![0.0; CHUNK * 40]);
++        let f = flags(&x);
++        assert!(f[19] && !f[59]);
++    }
++
++    #[test]
++    fn steady_noise_becomes_silence() {
++        assert!(!flags(&tone(0.01, CHUNK * 400))[399]);
+     }
+-    col
+ }

@@ -6,6 +6,8 @@ struct AskView: View {
     var listenOnOpen = false
     @State private var recorder = VoiceRecorder()
     @State private var transcribing = false
+    @State private var offeringVoiceModel = false
+    @State private var downloadingVoiceModel = false
     @State private var voiceError: String?
     @State private var screenshot: PhotosPickerItem?
     @State private var settings = AppSettings.shared
@@ -94,6 +96,20 @@ struct AskView: View {
             readScreenshot(item, model)
         }
         .onChange(of: claudeAutomatic) { _, value in model?.setClaudeEnabled(value) }
+        .alert(language.text("Download the speech model?", "Скачать модель речи?",
+                             "Pobrać model mowy?", "Завантажити модель мовлення?"),
+               isPresented: $offeringVoiceModel) {
+            Button(language.text("Download", "Скачать", "Pobierz", "Завантажити")) { downloadVoiceModel() }
+            Button(language.text("Not now", "Не сейчас", "Nie teraz", "Не зараз"), role: .cancel) {}
+        } message: {
+            let voice = VoiceLanguageModels.selected.languageTitle
+            Text(language.text(
+                "Rolyn turns speech into text on this device. The model (\(voice)) is about 33 MB and is downloaded once from GitHub.",
+                "Rolyn превращает речь в текст на этом устройстве. Модель (\(voice)) занимает около 33 МБ и скачивается один раз с GitHub.",
+                "Rolyn zamienia mowę na tekst na tym urządzeniu. Model (\(voice)) ma około 33 MB i jest pobierany raz z GitHuba.",
+                "Rolyn перетворює мовлення на текст на цьому пристрої. Модель (\(voice)) займає близько 33 МБ і завантажується один раз із GitHub."
+            ))
+        }
         .alert(language.text("Answer with Claude?", "Отвечать с помощью Claude?",
                              "Odpowiadać z pomocą Claude?", "Відповідати за допомогою Claude?"),
                isPresented: $askingConsent) {
@@ -134,12 +150,14 @@ struct AskView: View {
                     try? FileManager.default.removeItem(at: url)
                     guard !text.isEmpty else { return }
                     model.draft = text
-                    submit(model, claudeAllowed: FreeTier.isUnlimited(.voice))
+                    if transcript.engine != .tinyASR { submit(model, claudeAllowed: FreeTier.isUnlimited(.voice)) }
                 } catch {
                     voiceError = model.language.text("Could not recognize speech. Try again.", "Не удалось распознать речь. Попробуй ещё раз.",
                                                      "Nie udało się rozpoznać mowy. Spróbuj ponownie.", "Не вдалося розпізнати мову. Спробуй ще раз.")
                 }
             }
+        } else if VoiceLanguageModels.modelToDownload != nil {
+            offeringVoiceModel = true
         } else {
             composerFocused = false
             Task {
@@ -147,6 +165,22 @@ struct AskView: View {
                     voiceError = model.language.text("Allow the microphone in Settings to talk to Olyn.", "Разреши доступ к микрофону в Настройках, чтобы говорить с Olyn.",
                                                      "Zezwól na mikrofon w Ustawieniach, aby mówić do Olyn.", "Дозволь мікрофон у Налаштуваннях, щоб говорити з Olyn.")
                 }
+            }
+        }
+    }
+
+    private func downloadVoiceModel() {
+        guard let voiceModel = VoiceLanguageModels.modelToDownload else { return }
+        voiceError = nil
+        transcribing = true
+        downloadingVoiceModel = true
+        Task {
+            defer { transcribing = false; downloadingVoiceModel = false }
+            do { try await voiceModel.install() } catch {
+                voiceError = language.text("Download failed. Check the connection and try again.",
+                                           "Не удалось скачать. Проверь интернет и попробуй ещё раз.",
+                                           "Pobieranie nie powiodło się. Sprawdź połączenie i spróbuj ponownie.",
+                                           "Не вдалося завантажити. Перевір інтернет і спробуй ще раз.")
             }
         }
     }
@@ -405,10 +439,26 @@ struct AskView: View {
         .buttonStyle(SendButtonStyle())
         .disabled(transcribing || model.busy && model.route != .waiting)
         .accessibilityLabel(recorder.isRecording
-            ? model.language.text("Stop and send", "Остановить и отправить", "Zatrzymaj i wyślij", "Зупинити й надіслати")
+            ? VoiceLanguageModels.usesTinyASR
+                ? model.language.text("Stop", "Остановить", "Zatrzymaj", "Зупинити")
+                : model.language.text("Stop and send", "Остановить и отправить", "Zatrzymaj i wyślij", "Зупинити й надіслати")
             : model.language.text("Speak to Olyn", "Сказать голосом", "Powiedz głosem", "Сказати голосом"))
         .accessibilityIdentifier("olyn.mic")
         .padding(4)
+    }
+
+    private func voiceStatus(_ language: OlynLanguage) -> String {
+        if downloadingVoiceModel {
+            return language.text("Downloading the speech model…", "Скачиваю модель речи…",
+                                 "Pobieram model mowy…", "Завантажую модель мовлення…")
+        }
+        if transcribing { return language.text("Recognizing…", "Распознаю…", "Rozpoznaję…", "Розпізнаю…") }
+        if VoiceLanguageModels.usesTinyASR {
+            return language.text("Listening… Tap ■, then check the text", "Слушаю… Нажми ■ и проверь текст",
+                                 "Słucham… Stuknij ■ i sprawdź tekst", "Слухаю… Натисни ■ і перевір текст")
+        }
+        return language.text("Listening… Tap ■ to send", "Слушаю… Нажми ■, чтобы отправить",
+                             "Słucham… Stuknij ■, aby wysłać", "Слухаю… Натисни ■, щоб надіслати")
     }
 
     private func answerMode(_ model: OlynChatModel) -> some View {
@@ -478,10 +528,7 @@ struct AskView: View {
         @Bindable var model = model
         return VStack(alignment: .leading, spacing: 6) {
             if recorder.isRecording || transcribing {
-                Text(transcribing
-                     ? model.language.text("Recognizing…", "Распознаю…", "Rozpoznaję…", "Розпізнаю…")
-                     : model.language.text("Listening… Tap ■ to send", "Слушаю… Нажми ■, чтобы отправить",
-                                           "Słucham… Stuknij ■, aby wysłać", "Слухаю… Натисни ■, щоб надіслати"))
+                Text(voiceStatus(model.language))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(DS.Colors.accent)
             } else if let voiceError {

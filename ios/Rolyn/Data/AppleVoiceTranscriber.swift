@@ -7,6 +7,9 @@ struct AppleVoiceTranscriber {
         language: VoiceLanguage,
         contextualStrings: [String]
     ) async throws -> VoiceTranscript {
+        if VoiceLanguageModels.usesTinyASR {
+            return try await TinyVoiceTranscriber().transcribe(audioURL: audioURL, language: language)
+        }
         try await requestSpeechAuthorization()
 
         if #available(iOS 26.0, *) {
@@ -283,12 +286,30 @@ struct SpeechSegments {
 }
 
 enum VoiceLanguageModels {
+    static var usesTinyASR: Bool {
+        guard #available(iOS 26.0, macCatalyst 26.0, *) else { return true }
+        return ProcessInfo.processInfo.arguments.contains("--ui-testing")
+            && UserDefaults.standard.bool(forKey: "olynTinyVoiceInTests")
+    }
+
     static var selected: VoiceLanguage {
-        UserDefaults.standard.string(forKey: "olynVoiceLanguage").flatMap(VoiceLanguage.init(rawValue:)) ?? .preferred
+        resolved(UserDefaults.standard.string(forKey: "olynVoiceLanguage"))
+    }
+
+    static func resolved(_ code: String?, usesTinyASR: Bool = Self.usesTinyASR) -> VoiceLanguage {
+        let wanted = code.flatMap(VoiceLanguage.init(rawValue:)) ?? .preferred
+        guard usesTinyASR else { return wanted }
+        let languageCode = wanted.locale.language.languageCode
+        return TinyVoiceModel.languages.first { $0.locale.language.languageCode == languageCode } ?? .english
+    }
+
+    static var modelToDownload: TinyVoiceModel? {
+        guard usesTinyASR, let model = TinyVoiceModel(selected), !model.isInstalled() else { return nil }
+        return model
     }
 
     static func available() async -> [VoiceLanguage] {
-        guard #available(iOS 26.0, macCatalyst 26.0, *) else { return [.english] }
+        guard !usesTinyASR, #available(iOS 26.0, macCatalyst 26.0, *) else { return TinyVoiceModel.languages }
         let identifiers = await DictationTranscriber.supportedLocales.map { $0.identifier(.bcp47) }
         let languages = Set(identifiers.compactMap(VoiceLanguage.init(rawValue:)))
         return languages.sorted { $0.title.localizedCompare($1.title) == .orderedAscending }
@@ -307,14 +328,17 @@ enum VoiceLanguageModels {
     }
 
     static func isInstalled(_ language: VoiceLanguage) async -> Bool? {
-        guard #available(iOS 26.0, macCatalyst 26.0, *) else { return nil }
+        guard !usesTinyASR, #available(iOS 26.0, macCatalyst 26.0, *) else { return TinyVoiceModel(language)?.isInstalled() }
         let modules = await modules(language)
         guard !modules.isEmpty else { return nil }
         return await AssetInventory.status(forModules: modules) == .installed
     }
 
     static func install(_ language: VoiceLanguage) async throws {
-        guard #available(iOS 26.0, macCatalyst 26.0, *) else { return }
+        guard !usesTinyASR, #available(iOS 26.0, macCatalyst 26.0, *) else {
+            try await TinyVoiceModel(language)?.install()
+            return
+        }
         let modules = await modules(language)
         if let request = try await AssetInventory.assetInstallationRequest(supporting: modules) {
             try await request.downloadAndInstall()

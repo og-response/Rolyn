@@ -227,6 +227,31 @@ final class AskUITests: XCTestCase {
         print("OLYN_ON_DEVICE_MODE|\(mode.label)")
     }
 
+    func testOlderSystemsOfferTheSpeechModelBeforeRecording() {
+        let app = launch(appearance: "light", extra: ["-olynTinyVoiceInTests", "YES", "-olynVoiceLanguage", "pl-PL"])
+        app.buttons["olyn.mic"].tap()
+        let offer = app.alerts.firstMatch
+        XCTAssertTrue(offer.waitForExistence(timeout: 5))
+        XCTAssertTrue(offer.buttons["Download"].exists)
+        attach("olyn-speech-model", app)
+        offer.buttons["Not now"].tap()
+        XCTAssertTrue(offer.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["olyn.mic"].isEnabled)
+
+        app.navigationBars.buttons.firstMatch.tap()
+        let homeScreen = app.staticTexts["Home screen"].firstMatch
+        XCTAssertTrue(homeScreen.waitForExistence(timeout: 5))
+        for _ in 0..<5 where !homeScreen.isHittable { app.swipeDown() }
+        homeScreen.tap()
+        let buttons = app.staticTexts["Action buttons"].firstMatch
+        XCTAssertTrue(buttons.waitForExistence(timeout: 5))
+        buttons.tap()
+        let download = app.buttons["settings.voiceLanguage.download"]
+        XCTAssertTrue(download.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !download.isHittable { app.swipeUp() }
+        attach("speech-language-settings", app)
+    }
+
     func testSalaryInPlainWordsIsSavedAsIncome() {
         let app = launch(appearance: "dark", extra: ["-olynClaudeAutomatic", "NO", "-olynOnDeviceInTests", "YES"])
         let field = app.descendants(matching: .any)["olyn.input"].firstMatch

@@ -2,6 +2,7 @@ import Foundation
 
 enum VoiceTranscriptionEngine: String, Sendable {
     case appleSpeechAnalyzer
+    case tinyASR
     case whisper
 }
 
@@ -20,6 +21,7 @@ struct VoiceLanguage: Hashable, Identifiable, Sendable {
     var id: String { rawValue }
     var locale: Locale { Locale(identifier: rawValue) }
     var title: String { Locale.current.localizedString(forIdentifier: rawValue) ?? rawValue }
+    var languageTitle: String { Locale.current.localizedString(forLanguageCode: rawValue) ?? title }
     var whisperCode: String { locale.language.languageCode?.identifier ?? "en" }
 
     static var preferred: VoiceLanguage {
@@ -52,6 +54,7 @@ enum VoiceTranscriptionError: LocalizedError {
     case recognitionUnavailable
     case engineUnavailable(String)
     case onDeviceLanguageUnavailable(VoiceLanguage)
+    case modelNotDownloaded(VoiceLanguage)
 
     var errorDescription: String? {
         switch self {
@@ -68,9 +71,11 @@ enum VoiceTranscriptionError: LocalizedError {
         case .engineUnavailable(let message):
             return message
         case .onDeviceLanguageUnavailable(let language):
-            return "Apple Speech has no on-device model for "
+            return "Speech recognition on this device is not available for "
                 + language.title
                 + "."
+        case .modelNotDownloaded(let language):
+            return "Download the speech model for " + language.title + " first."
         }
     }
 }
