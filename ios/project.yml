@@ -59,6 +59,8 @@ targets:
       - package: RevenueCat
         product: RevenueCatUI
       - sdk: libsqlite3.tbd
+      - target: RolynWidget
+        embed: true
       - target: RolynMenuBar
         platformFilter: macOS
         link: false
@@ -133,13 +135,61 @@ targets:
     dependencies:
       - target: Rolyn
       - sdk: libsqlite3.tbd
+  RolynWidget:
+    type: app-extension
+    platform: auto
+    supportedDestinations: [iOS, macCatalyst]
+    sources:
+      - path: RolynWidget
+      - path: Rolyn/Core/WidgetSnapshot.swift
+      - path: Rolyn/Core/QuickLogShared.swift
+      - path: Rolyn/Core/OpenAddExpenseIntent.swift
+      - path: Rolyn/Core/AppFont.swift
+      - path: Rolyn/Resources/Fonts/Manrope-Variable.ttf
+      - path: Rolyn/Resources/Fonts/GolosText-Variable.ttf
+      - path: Rolyn/Resources/Fonts/Rubik-Variable.ttf
+      - path: Rolyn/Resources/Fonts/Inter-Variable.ttf
+      - path: Rolyn/Resources/Fonts/Onest-Variable.ttf
+      - path: Rolyn/Resources/Fonts/Geologica-Variable.ttf
+      - path: Rolyn/Resources/Fonts/Nunito-Variable.ttf
+      - path: Rolyn/Resources/Fonts/IBMPlexSans-Variable.ttf
+      - path: Rolyn/Resources/Fonts/SourceSerif4-Variable.ttf
+      - path: Rolyn/Resources/Fonts/JetBrainsMono-Variable.ttf
+    entitlements:
+      path: RolynWidget/RolynWidget.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.$(APP_BUNDLE_ID)
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).widget
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: iPhone Developer
+        DEVELOPMENT_TEAM: ${DEVELOPMENT_TEAM}
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_FILE: RolynWidget/Info.plist
+        INFOPLIST_KEY_CFBundleDisplayName: Rolyn
+        INFOPLIST_KEY_CFBundleVersion: "1"
+        INFOPLIST_KEY_CFBundleShortVersionString: "1.1"
+        CODE_SIGN_ENTITLEMENTS: RolynWidget/RolynWidget.entitlements
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": RolynWidget/RolynWidget-catalyst.entitlements
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+        SKIP_INSTALL: YES
+    dependencies:
+        - sdk: SwiftUI.framework
+        - sdk: WidgetKit.framework
 
 schemes:
   Rolyn:
     build:
       targets:
         Rolyn: all
+        RolynWidget: [running, archiving]
         RolynTests: [testing]
     test:
       targets:
         - RolynTests
+  RolynWidget:
+    build:
+      targets:
+        RolynWidget: all
