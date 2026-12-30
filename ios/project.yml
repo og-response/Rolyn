@@ -95,9 +95,27 @@ targets:
       configs:
         Debug:
           REVENUECAT_TEST_KEY: ${REVENUECAT_TEST_KEY}
+  RolynTests:
+    type: bundle.unit-test
+    platform: auto
+    supportedDestinations: [iOS, macCatalyst]
+    sources:
+      - path: RolynTests
+      - path: RolynTests/Fixtures
+        buildPhase: resources
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: Rolyn
+      - sdk: libsqlite3.tbd
 
 schemes:
   Rolyn:
     build:
       targets:
         Rolyn: all
+        RolynTests: [testing]
+    test:
+      targets:
+        - RolynTests
