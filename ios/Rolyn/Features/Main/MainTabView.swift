@@ -135,7 +135,7 @@ struct MainTabView: View {
             )
             .frame(maxWidth: .infinity, alignment: fabAlignment)
             .padding(.horizontal, DS.Spacing.margin)
-            .padding(.bottom, 8)
+            .padding(.bottom, DS.Spacing.s)
         }
         .sheet(isPresented: $showsPaywall) { ProPaywallView() }
         .safeAreaInset(edge: .top) {
@@ -242,7 +242,7 @@ struct AddTransactionFloatingButton: View {
     var onAdd: () -> Void
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: DS.Spacing.s) {
             if showsScan {
                 action(
                     systemName: "text.viewfinder",
@@ -270,7 +270,7 @@ struct AddTransactionFloatingButton: View {
                 perform: onAdd
             )
         }
-        .padding(7)
+        .padding(DS.Spacing.s)
         .dsFloatingGlass(in: Capsule())
     }
 

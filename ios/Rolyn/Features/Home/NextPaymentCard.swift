@@ -5,7 +5,7 @@ struct NextPaymentCard: View {
     let onOpen: () -> Void
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: DS.Spacing.s) {
             HomeSectionHeader(title: "Next payment", detail: payment.laterText)
 
             Button {
@@ -40,20 +40,21 @@ struct HomeSectionHeader: View {
     var detail: String = ""
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.s) {
             Text(title)
-                .font(DS.Font.system(size: 14, weight: .semibold))
+                .font(DS.Font.role(.label))
+                .foregroundStyle(DS.Colors.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
             if !detail.isEmpty {
                 Text(detail)
-                    .font(DS.Font.system(size: 14, weight: .medium))
+                    .font(DS.Font.role(.caption))
                     .monospacedDigit()
+                    .foregroundStyle(DS.Colors.textSecondary)
             }
         }
-        .foregroundStyle(DS.Colors.textTertiary)
         .lineLimit(1)
-        .padding(.horizontal, 6)
+        .padding(.horizontal, DS.Spacing.m)
     }
 }
 
@@ -65,28 +66,28 @@ struct HomeRow<Icon: View>: View {
     @ViewBuilder let icon: Icon
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: DS.Spacing.m) {
             icon
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text(title)
-                    .font(DS.Font.system(size: 16, weight: .semibold))
+                    .font(DS.Font.role(.body))
                     .foregroundStyle(DS.Colors.textPrimary)
                 if !subtitle.isEmpty {
                     Text(subtitle)
-                        .font(DS.Font.system(size: 13))
+                        .font(DS.Font.role(.caption))
                         .foregroundStyle(DS.Colors.textTertiary)
                 }
             }
-            Spacer(minLength: 8)
+            Spacer(minLength: DS.Spacing.s)
             Text(amountText)
-                .font(DS.Font.system(size: 17, weight: .semibold, design: .rounded))
+                .font(DS.Font.role(.amount))
                 .monospacedDigit()
                 .foregroundStyle(amountColor)
                 .layoutPriority(1)
         }
         .lineLimit(1)
-        .padding(.horizontal, 14)
-        .frame(minHeight: 64)
+        .padding(.horizontal, DS.Spacing.m)
+        .frame(minHeight: DS.Size.row)
         .contentShape(Rectangle())
     }
 }

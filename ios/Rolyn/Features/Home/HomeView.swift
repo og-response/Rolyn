@@ -20,10 +20,10 @@ struct HomeView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            AuraBackground()
+            HomeBackdrop(viewModel: viewModel, showsForecast: settings.showsHomeForecast)
 
             if let viewModel {
-                content(viewModel)
+                scrollContent(viewModel)
             }
         }
         .undoToast($undoPrompt, bottomPadding: 104)
@@ -124,30 +124,12 @@ struct HomeView: View {
         }
     }
 
-    @ViewBuilder
-    private func content(_ viewModel: HomeViewModel) -> some View {
-        VStack(spacing: 0) {
-            header(viewModel)
-                .padding(.horizontal, DS.Spacing.margin)
-
-            scrollContent(viewModel)
-        }
-    }
-
     private func scrollContent(_ viewModel: HomeViewModel) -> some View {
         ScrollView {
-            VStack(spacing: 22) {
+            VStack(spacing: DS.Spacing.l) {
                 if let errorText = viewModel.loadErrorText {
                     loadErrorBanner(errorText, viewModel: viewModel)
                         .padding(.horizontal, DS.Spacing.margin)
-                }
-
-                if !viewModel.budgetRings.isEmpty {
-                    BudgetRingsRow(
-                        rings: viewModel.budgetRings,
-                        onSelect: { budgetRoute = .detail($0.id) },
-                        onAdd: { budgetRoute = .list }
-                    )
                 }
 
                 hero(viewModel)
@@ -168,19 +150,31 @@ struct HomeView: View {
                         .padding(.horizontal, DS.Spacing.margin)
                 }
 
+                if !viewModel.budgetRings.isEmpty {
+                    BudgetRingsRow(
+                        rings: viewModel.budgetRings,
+                        onSelect: { budgetRoute = .detail($0.id) },
+                        onAdd: { budgetRoute = .list }
+                    )
+                }
+
                 if let payment = viewModel.nextPayment {
                     NextPaymentCard(payment: payment) { route = .subscriptions }
                 }
 
                 activitySection(viewModel)
-
-                Color.clear.frame(height: 108)
             }
-            .padding(.top, 20)
+            .padding(.top, DS.Spacing.l)
+            .padding(.bottom, DS.Size.floatingBarSpace)
             .animation(DS.Motion.spring, value: viewModel.focusedCardId)
         }
         .scrollIndicators(.hidden)
-        .topScrollFade()
+        .scrollEdgeEffectStyle(.soft, for: .top)
+        .safeAreaBar(edge: .top, spacing: 0) {
+            header(viewModel)
+                .padding(.horizontal, DS.Spacing.margin)
+                .padding(.bottom, DS.Spacing.s)
+        }
         .sheet(item: $sharingWorkspace) { workspace in
             if let service = deps.sharing {
                 NavigationStack {
@@ -238,22 +232,24 @@ struct HomeView: View {
     }
 
     private func header(_ viewModel: HomeViewModel) -> some View {
-        HStack(spacing: 10) {
-            workspaceMenu(viewModel)
+        GlassEffectContainer(spacing: DS.Spacing.s) {
+            HStack(spacing: DS.Spacing.s) {
+                workspaceMenu(viewModel)
 
-            Spacer(minLength: 0)
+                Spacer(minLength: 0)
 
-            HStack(spacing: 0) {
-                ForEach(settings.homeShortcuts) { shortcut in
-                    headerButton(systemName: shortcut.icon, label: shortcut.title) { trigger(shortcut) }
+                HStack(spacing: 0) {
+                    ForEach(settings.homeShortcuts) { shortcut in
+                        headerButton(systemName: shortcut.icon, label: shortcut.title) { trigger(shortcut) }
+                    }
+                    headerButton(systemName: "slider.horizontal.3", label: "Settings") {
+                        viewModel.showSettings = true
+                    }
                 }
-                headerButton(systemName: "slider.horizontal.3", label: "Settings") {
-                    viewModel.showSettings = true
-                }
+                .padding(.horizontal, DS.Spacing.xs)
+                .frame(height: DS.Size.iconButton)
+                .dsControlGlass(in: Capsule())
             }
-            .padding(.horizontal, 4)
-            .frame(height: DS.Size.iconButton)
-            .dsSurfaceCapsule(elevated: false)
         }
     }
 
@@ -282,7 +278,7 @@ struct HomeView: View {
             action()
         } label: {
             Image(systemName: systemName)
-                .font(DS.Font.system(size: 18, weight: .medium))
+                .font(DS.Font.system(size: DS.Size.iconGlyph, weight: .semibold))
                 .foregroundStyle(DS.Colors.textPrimary)
                 .frame(width: headerButtonWidth, height: DS.Size.iconButton)
                 .contentShape(Rectangle())
@@ -323,20 +319,20 @@ struct HomeView: View {
                 Label("Manage workspaces", systemImage: "square.stack.3d.up")
             }
         } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: DS.Spacing.xs) {
                 Text(viewModel.workspaceName)
-                    .font(DS.Font.system(size: 16, weight: .semibold))
                     .foregroundStyle(DS.Colors.textPrimary)
                     .lineLimit(1)
 
                 Image(systemName: "chevron.down")
-                    .font(DS.Font.system(size: 11, weight: .bold))
-                    .foregroundStyle(DS.Colors.textTertiary)
+                    .imageScale(.small)
+                    .foregroundStyle(DS.Colors.textSecondary)
             }
-            .padding(.horizontal, 16)
+            .font(DS.Font.role(.label))
+            .padding(.horizontal, DS.Spacing.m)
             .frame(height: DS.Size.iconButton)
-            .dsSurfaceCapsule(elevated: false)
             .contentShape(Capsule())
+            .dsControlGlass(in: Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("Current workspace: \(viewModel.workspaceName)")
@@ -347,32 +343,28 @@ struct HomeView: View {
             HapticsEngine.shared.action()
             route = .reviewOperations
         } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: DS.Spacing.m) {
                 Image(systemName: "exclamationmark.circle.fill")
-                    .font(DS.Font.system(size: 20))
+                    .font(DS.Font.role(.title))
                     .foregroundStyle(DS.Colors.spent)
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 0) {
                     Text("\(viewModel.reviewCount) operations need review")
-                        .font(DS.Font.system(size: 15.5, weight: .semibold))
+                        .font(DS.Font.role(.label))
                         .foregroundStyle(DS.Colors.textPrimary)
                     Text("\(viewModel.reviewTotalText) in total")
-                        .font(DS.Font.system(size: 13.5))
-                        .foregroundStyle(DS.Colors.textTertiary)
+                        .font(DS.Font.role(.caption))
+                        .foregroundStyle(DS.Colors.textSecondary)
                 }
-                Spacer()
+                Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
-                    .font(DS.Font.system(size: 13, weight: .semibold))
-                    .foregroundStyle(DS.Colors.textTertiary)
+                    .font(DS.Font.role(.caption))
+                    .foregroundStyle(DS.Colors.textSecondary)
             }
-            .padding(16)
-            .dsGlass(
-                in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous),
-                interactive: false,
-                tint: DS.Colors.spentTint
-            )
+            .padding(DS.Spacing.m)
+            .background(DS.Colors.spentTint, in: RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.dsPressable)
     }
 
     @ViewBuilder
@@ -382,7 +374,7 @@ struct HomeView: View {
                 activityEmpty(isLoaded: viewModel.isLoaded)
             } else {
                 ForEach(viewModel.operationDays) { day in
-                    VStack(spacing: 8) {
+                    VStack(spacing: DS.Spacing.s) {
                         HomeSectionHeader(title: day.title, detail: day.totalText)
                         switch settings.activityListStyle {
                         case .bars: activityBars(day, in: viewModel)
@@ -404,7 +396,7 @@ struct HomeView: View {
             route = .allOperations
         } label: {
             Text("View all")
-                .font(DS.Font.system(size: 16, weight: .semibold))
+                .font(DS.Font.role(.label))
                 .foregroundStyle(DS.Colors.textPrimary)
                 .frame(maxWidth: .infinity)
                 .frame(height: DS.Size.secondaryButton)
@@ -415,21 +407,21 @@ struct HomeView: View {
     }
 
     private func loadErrorBanner(_ text: String, viewModel: HomeViewModel) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: DS.Spacing.m) {
             Image(systemName: "exclamationmark.triangle.fill")
                 .foregroundStyle(DS.Colors.spent)
             Text(text)
-                .font(DS.Font.system(size: 14.5, weight: .medium))
+                .font(DS.Font.role(.caption))
                 .foregroundStyle(DS.Colors.textPrimary)
-            Spacer(minLength: 8)
+            Spacer(minLength: DS.Spacing.s)
             Button("Retry") {
                 Task { await viewModel.start() }
             }
-            .font(DS.Font.system(size: 14.5, weight: .semibold))
+            .font(DS.Font.role(.label))
             .buttonStyle(.plain)
             .foregroundStyle(DS.Colors.accent)
         }
-        .padding(14)
+        .padding(DS.Spacing.m)
         .dsSurfaceCard(cornerRadius: DS.Radius.field)
         .accessibilityElement(children: .combine)
     }
@@ -438,12 +430,12 @@ struct HomeView: View {
     private func activityEmpty(isLoaded: Bool) -> some View {
         if isLoaded {
             GlassSection {
-                VStack(spacing: 6) {
+                VStack(spacing: DS.Spacing.xs) {
                     Text("No operations yet")
-                        .font(DS.Font.system(size: 16, weight: .semibold))
+                        .font(DS.Font.role(.headline))
                         .foregroundStyle(DS.Colors.textPrimary)
                     Text("Tap + to add your first one")
-                        .font(DS.Font.system(size: 14))
+                        .font(DS.Font.role(.caption))
                         .foregroundStyle(DS.Colors.textTertiary)
                 }
                 .frame(maxWidth: .infinity)
@@ -456,7 +448,7 @@ struct HomeView: View {
     }
 
     private func activityBars(_ day: HomeViewModel.OperationDay, in viewModel: HomeViewModel) -> some View {
-        VStack(spacing: 8) {
+        VStack(spacing: DS.Spacing.s) {
             ForEach(day.rows) { row in
                 activitySwipe(row, in: viewModel, lifts: false) {
                     ActivityRow(row: row)
@@ -476,7 +468,7 @@ struct HomeView: View {
                 .transition(Self.rowArrival)
             }
         }
-        .padding(.vertical, 4)
+        .padding(.vertical, DS.Spacing.xs)
         .dsSurfaceCard()
         .transition(.opacity.combined(with: .offset(y: 12)))
     }

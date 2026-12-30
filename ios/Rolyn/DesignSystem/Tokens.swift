@@ -19,7 +19,7 @@ enum DS {
         }
 
         enum Role {
-            case entry, hero, key, title, headline, body, label, caption, tag
+            case entry, hero, key, title, headline, amount, body, label, caption, tag
         }
 
         @MainActor
@@ -30,6 +30,7 @@ enum DS {
             case .key: system(size: 24, weight: .semibold, design: .rounded)
             case .title: system(size: 20, weight: .semibold)
             case .headline: system(size: 17, weight: .semibold)
+            case .amount: system(size: 17, weight: .semibold, design: .rounded)
             case .body: system(size: 17)
             case .label: system(size: 15, weight: .semibold)
             case .caption: system(size: 13)
@@ -140,6 +141,7 @@ enum DS {
         static let primaryButton: CGFloat = 56
         static let secondaryButton: CGFloat = 48
         static let heroAmount: CGFloat = 52
+        static let row: CGFloat = 64
         static let rowIcon: CGFloat = 44
         static let childIcon: CGFloat = 32
         static let wheelTile: CGFloat = 56
@@ -149,6 +151,7 @@ enum DS {
         static let budgetRing: CGFloat = 64
         static let floatingAction: CGFloat = 58
         static let floatingVoice: CGFloat = 66
+        static let floatingBarSpace = floatingVoice + Spacing.s * 3 + Spacing.m
     }
 
     enum Motion {

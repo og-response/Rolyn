@@ -6,7 +6,7 @@ struct TileGloss: Hashable, Sendable {
 
     init(hex: UInt32) {
         let base = HSB(hex: hex)
-        let turn = base.saturation > 0.15 ? 8.0 : 0
+        let turn = Self.isNeutral(hex) ? 0 : 8.0
         top = HSB(
             hue: base.hue(movedToward: [60, 180, 300], by: turn),
             saturation: base.saturation * 0.76,
@@ -18,6 +18,8 @@ struct TileGloss: Hashable, Sendable {
             brightness: base.brightness * 0.92
         ).hex
     }
+
+    static func isNeutral(_ hex: UInt32) -> Bool { HSB(hex: hex).saturation <= 0.15 }
 
     func glyph(onDark: Bool) -> UInt32 {
         var color = HSB(hex: onDark ? top : bottom)

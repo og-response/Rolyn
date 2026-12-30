@@ -28,11 +28,20 @@ glossy category tiles that carry the colour. Home opens with one centred number.
 - **Full-bleed hero:** a screen about one figure starts under the status bar.
   `AmbientLight` falls from the top edge in the colour of what the screen is about (the
   chosen category, green for income, blue for a transfer) and is gone before the first
-  card. It does not move, only crossfades, and it is off with Increase Contrast.
+  card. It does not move, only crossfades, and it is off with Increase Contrast. On Home
+  it is the accent, `spent` when money will not last until payday, and the colour of the
+  account when one account is open.
+- **Home, top to bottom:** one figure, one line of text under it, the trend, accounts,
+  operations to review, budgets, the next payment, operations by day. Only the figure is
+  large. Budget rings colour the arc and the glyph and leave the inside plain.
+- **Trend:** `TrendPlot` draws one line from the left edge of the screen: solid up to
+  today, dotted after it, no axis. Three labels at most (start, today, end), and the ones
+  that would touch are dropped. Hold to read a day.
 - **Three layers:** the lit ground; solid cards, keys, fields and the primary button;
   then the glass that floats above them.
 - **Glass:** the floating bar (`dsFloatingGlass`) and, on screens with `AmbientLight`, the
-  round header buttons, the segmented track and the chips (`dsControlGlass`). With Reduce
+  header buttons, the segmented track and the chips (`dsControlGlass`). On Home the
+  header is a `safeAreaBar` and content goes under it with the soft scroll edge. With Reduce
   Transparency both turn solid.
 
 ## 1. Use the design system, never raw values
@@ -58,12 +67,13 @@ glossy category tiles that carry the colour. Home opens with one centred number.
   own radius (0.32 of its side); pass one only for a circle. Control sizes:
   `iconButton` 44, `iconGlyph` 16, `primaryButton` 56, `secondaryButton` 48, `key` 48
   (`compactKey` 40 on a short screen), `chip` 36 inside a 44 pt target, `rowIcon` 44,
-  `childIcon` 32, `wheelTile` 56.
+  `childIcon` 32, `wheelTile` 56, `row` 64. A screen under the floating bar ends with
+  `floatingBarSpace`.
 - **8-point grid:** gaps on new and reworked screens are `DS.Spacing.xs` 4, `s` 8, `m` 16,
   `l` 24, `xl` 32, and nothing between them.
   New value → add a named token. Rolyn code has no comments, so the name says where it is used.
 - **Type scale:** new and reworked screens use `DS.Font.role(_:)`: `entry` 64 and `hero`
-  52 bold rounded, `key` 24 and `title` 20 semibold, `headline` 17 semibold, `body` 17,
+  52 bold rounded, `key` 24 and `title` 20 semibold, `headline` 17 semibold, `amount` 17 semibold rounded, `body` 17,
   `label` 15 semibold, `caption` 13, `tag` 11 medium. A new size is a new role.
 - **Type:** elsewhere `DS.Font.system(size:weight:design:)` only. Default design uses the
   in-app `AppFont` (`Core/AppFont.swift`; default SF Pro). `.rounded` for figures;

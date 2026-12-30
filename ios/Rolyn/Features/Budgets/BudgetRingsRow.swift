@@ -7,40 +7,62 @@ struct BudgetRingsRow: View {
 
     private enum Layout {
         static let columns = 5
-        static let spacing: CGFloat = 4
         static let stroke: CGFloat = 4
-        static let icon: CGFloat = 46
+        static let icon: CGFloat = 48
         static let smallestArc = 0.02
     }
 
     var body: some View {
-        ScrollView(.horizontal) {
-            HStack(alignment: .top, spacing: Layout.spacing) {
-                ForEach(rings) { ring in
-                    Button {
-                        HapticsEngine.shared.keyTap()
-                        onSelect(ring)
-                    } label: {
-                        item(ring)
+        VStack(spacing: DS.Spacing.s) {
+            HomeSectionHeader(title: "Left in budgets")
+            row
+                .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+                .dsSurfaceCard()
+        }
+        .padding(.horizontal, DS.Spacing.margin)
+    }
+
+    @ViewBuilder
+    private var row: some View {
+        if rings.count > Layout.columns {
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: DS.Spacing.xs) {
+                    ForEach(rings) { ring in
+                        button(ring)
+                            .containerRelativeFrame(.horizontal, count: Layout.columns, spacing: DS.Spacing.xs)
                     }
-                    .buttonStyle(.dsPressable)
-                    .containerRelativeFrame(.horizontal, count: Layout.columns, spacing: Layout.spacing)
-                    .accessibilityLabel("\(ring.name) budget")
-                    .accessibilityValue("\(ring.leftText) left, \(ring.percentText) used")
-                }
-                if rings.count < Layout.columns {
-                    addButton
-                        .containerRelativeFrame(.horizontal, count: Layout.columns, spacing: Layout.spacing)
                 }
             }
+            .contentMargins(.horizontal, DS.Spacing.s, for: .scrollContent)
+            .contentMargins(.vertical, DS.Spacing.m, for: .scrollContent)
+            .scrollIndicators(.hidden)
+        } else {
+            HStack(alignment: .top, spacing: DS.Spacing.xs) {
+                ForEach(rings, content: button)
+                if rings.count < Layout.columns { addButton }
+                ForEach(rings.count + 1..<max(rings.count + 1, Layout.columns), id: \.self) { _ in
+                    Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
+                }
+            }
+            .padding(.horizontal, DS.Spacing.s)
+            .padding(.vertical, DS.Spacing.m)
         }
-        .contentMargins(.horizontal, DS.Spacing.margin, for: .scrollContent)
-        .scrollIndicators(.hidden)
-        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+    }
+
+    private func button(_ ring: HomeViewModel.BudgetRing) -> some View {
+        Button {
+            HapticsEngine.shared.keyTap()
+            onSelect(ring)
+        } label: {
+            item(ring)
+        }
+        .buttonStyle(.dsPressable)
+        .accessibilityLabel("\(ring.name) budget")
+        .accessibilityValue("\(ring.leftText) left, \(ring.percentText) used")
     }
 
     private func item(_ ring: HomeViewModel.BudgetRing) -> some View {
-        VStack(spacing: 6) {
+        VStack(spacing: DS.Spacing.s) {
             ZStack {
                 Circle()
                     .strokeBorder(DS.Colors.tray, lineWidth: Layout.stroke)
@@ -57,22 +79,23 @@ struct BudgetRingsRow: View {
                     icon: ring.icon,
                     colorHex: ring.colorHex,
                     size: Layout.icon,
-                    cornerRadius: Layout.icon / 2
+                    cornerRadius: Layout.icon / 2,
+                    isQuiet: true
                 )
             }
             .frame(width: DS.Size.budgetRing, height: DS.Size.budgetRing)
 
             VStack(spacing: 0) {
                 Text(ring.leftText)
-                    .font(DS.Font.system(size: 13, weight: .semibold, design: .rounded))
+                    .font(DS.Font.role(.caption).weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(ring.isOver ? DS.Colors.spent : DS.Colors.textPrimary)
                 Text(ring.name)
-                    .font(DS.Font.system(size: 12))
+                    .font(DS.Font.role(.tag))
                     .foregroundStyle(DS.Colors.textTertiary)
             }
             .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            .minimumScaleFactor(0.65)
         }
         .frame(maxWidth: .infinity)
         .contentShape(Rectangle())
@@ -83,14 +106,14 @@ struct BudgetRingsRow: View {
             HapticsEngine.shared.keyTap()
             onAdd()
         } label: {
-            VStack(spacing: 6) {
+            VStack(spacing: DS.Spacing.s) {
                 Image(systemName: "plus")
-                    .font(DS.Font.system(size: 18, weight: .semibold))
+                    .font(DS.Font.role(.headline))
                     .foregroundStyle(DS.Colors.textPrimary)
                     .frame(width: DS.Size.budgetRing, height: DS.Size.budgetRing)
                     .background(DS.Colors.tray, in: Circle())
                 Text("Budget")
-                    .font(DS.Font.system(size: 12))
+                    .font(DS.Font.role(.tag))
                     .foregroundStyle(DS.Colors.textTertiary)
                     .lineLimit(1)
             }

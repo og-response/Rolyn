@@ -56,19 +56,3 @@ extension View {
         )
     }
 }
-
-extension View {
-    // Scrolled content fades out at the top edge instead of printing over a pinned
-    // header, or over the status bar when `underStatusBar` sits the fade just above the view.
-    func topScrollFade(height: CGFloat = 12, underStatusBar: Bool = false) -> some View {
-        mask(alignment: .top) {
-            VStack(spacing: 0) {
-                LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
-                    .frame(height: height)
-                Color.black
-            }
-            .padding(.top, underStatusBar ? -height : 0)
-            .padding(.bottom, -160)
-        }
-    }
-}

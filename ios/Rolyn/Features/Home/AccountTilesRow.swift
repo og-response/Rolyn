@@ -8,27 +8,37 @@ struct AccountTilesRow: View {
     let onAdjust: (HomeBalanceModel.BalanceCardModel) -> Void
     let onAdd: () -> Void
 
+    @State private var position = ScrollPosition(idType: String.self)
+
     private enum Layout {
-        static let columns = 3
-        static let spacing: CGFloat = 8
-        static let icon: CGFloat = 32
-        static let height: CGFloat = 104
+        static let columns = 5
+        static let span = 2
+        static let height: CGFloat = 112
     }
 
     var body: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: Layout.spacing) {
+            HStack(spacing: DS.Spacing.s) {
                 ForEach(accounts) { account in
                     tile(account)
-                        .containerRelativeFrame(.horizontal, count: Layout.columns, spacing: Layout.spacing)
+                        .containerRelativeFrame(
+                            .horizontal, count: Layout.columns, span: Layout.span, spacing: DS.Spacing.s
+                        )
                 }
                 addTile
-                    .containerRelativeFrame(.horizontal, count: Layout.columns, spacing: Layout.spacing)
+                    .containerRelativeFrame(
+                        .horizontal, count: Layout.columns, span: Layout.span, spacing: DS.Spacing.s
+                    )
             }
             .scrollTargetLayout()
         }
         .contentMargins(.horizontal, DS.Spacing.margin, for: .scrollContent)
         .scrollTargetBehavior(.viewAligned)
+        .scrollPosition($position, anchor: .center)
+        .onChange(of: focusedId, initial: true) { _, id in
+            guard accounts.contains(where: { $0.id == id }) else { return }
+            withAnimation(DS.Motion.spring) { position.scrollTo(id: id, anchor: .center) }
+        }
         .scrollIndicators(.hidden)
         .scrollClipDisabled()
     }
@@ -44,20 +54,20 @@ struct AccountTilesRow: View {
                     imageData: account.imageData,
                     icon: account.iconAsset.isEmpty ? "banknote.fill" : account.iconAsset,
                     colorHex: account.iconColorHex,
-                    size: Layout.icon
+                    size: DS.Size.childIcon
                 )
-                Spacer(minLength: 8)
+                Spacer(minLength: DS.Spacing.s)
                 Text(account.title)
-                    .font(DS.Font.system(size: 13))
+                    .font(DS.Font.role(.caption))
                     .foregroundStyle(DS.Colors.textTertiary)
                 Text(account.balanceWhole + account.balanceFraction)
-                    .font(DS.Font.system(size: 15, weight: .semibold, design: .rounded))
+                    .font(DS.Font.role(.amount))
                     .monospacedDigit()
                     .foregroundStyle(DS.Colors.textPrimary)
                     .minimumScaleFactor(0.7)
             }
             .lineLimit(1)
-            .padding(12)
+            .padding(DS.Spacing.m)
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: Layout.height)
             .dsSurfaceCard(cornerRadius: DS.Radius.tile)
@@ -84,18 +94,18 @@ struct AccountTilesRow: View {
         } label: {
             VStack(alignment: .leading, spacing: 0) {
                 Image(systemName: "plus")
-                    .font(DS.Font.system(size: 15, weight: .semibold))
+                    .font(DS.Font.role(.label))
                     .foregroundStyle(DS.Colors.textPrimary)
-                    .frame(width: Layout.icon, height: Layout.icon)
+                    .frame(width: DS.Size.childIcon, height: DS.Size.childIcon)
                     .background(DS.Colors.tray, in: Circle())
-                Spacer(minLength: 8)
+                Spacer(minLength: DS.Spacing.s)
                 Text("New account")
-                    .font(DS.Font.system(size: 13))
+                    .font(DS.Font.role(.caption))
                     .foregroundStyle(DS.Colors.textTertiary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
-            .padding(12)
+            .padding(DS.Spacing.m)
             .frame(maxWidth: .infinity, alignment: .leading)
             .frame(height: Layout.height)
             .dsSurfaceCard(cornerRadius: DS.Radius.tile)
