@@ -76,6 +76,7 @@ enum WidgetLink {
     static let statistics = URL(string: "Rolyn://statistics")!
     static let budgets = URL(string: "Rolyn://budgets")!
     static let subscriptions = URL(string: "Rolyn://subscriptions")!
+    static let plan = URL(string: "Rolyn://plan")!
     static let settings = URL(string: "Rolyn://settings")!
     static let olyn = URL(string: "Rolyn://olyn")!
     static let olynVoice = URL(string: "Rolyn://olyn/voice")!

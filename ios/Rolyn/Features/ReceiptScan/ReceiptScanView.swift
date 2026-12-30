@@ -309,10 +309,10 @@ struct ReceiptScanView: View {
                 .accessibilityAddTraits(.isHeader)
             GlassEffectContainer(spacing: DS.Spacing.s) {
                 HStack {
-                    EntryIconButton(systemName: "xmark", label: "Close", identifier: "receipt.close", action: onCancel)
+                    GlassIconButton(systemName: "xmark", label: "Close", identifier: "receipt.close", action: onCancel)
                     Spacer()
                     if canRescan {
-                        EntryIconButton(
+                        GlassIconButton(
                             systemName: "doc.viewfinder", label: "Scan again", identifier: "receipt.rescan"
                         ) { viewModel.retry() }
                     }

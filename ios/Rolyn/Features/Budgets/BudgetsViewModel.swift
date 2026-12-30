@@ -18,11 +18,31 @@ final class BudgetsViewModel {
         var dailyAllowanceText: String
         var carriedText: String?
         var barRatio: Double
+        var overshoot: Double
         var status: BudgetEngine.Status
+        var isAheadOfPace: Bool
+        var leftText: String
+        var usedText: String
+        var perDayText: String?
+    }
+
+    struct Overview: Hashable {
+        var leftMinor: Int
+        var leftText: String
+        var perDayText: String?
+        var daysText: String
+        var overText: String?
+        var usedText: String
+        var paceText: String?
+        var ratio: Double
+        var overshoot: Double
+        var isOver: Bool
         var isAheadOfPace: Bool
     }
 
     private(set) var rows: [Row] = []
+    private(set) var overview: Overview?
+    private(set) var paceRatio: Double = 0
     private(set) var isLoaded = false
     private(set) var periodTitle = ""
     private(set) var totalSpentText = ""
@@ -80,8 +100,14 @@ final class BudgetsViewModel {
                 rates: deps.totalRates(settings: settings)
             )
 
+            paceRatio = BudgetEngine.paceRatio(range: range, now: now, calendar: calendar)
             rows = progress.compactMap(makeRow)
-            applySummary(BudgetEngine.summary(progress))
+            let summary = BudgetEngine.summary(progress)
+            applySummary(summary)
+            overview = rows.isEmpty ? nil : makeOverview(
+                summary,
+                daysLeft: BudgetEngine.allowanceDays(range: range, now: now, calendar: calendar)
+            )
             refreshAvailableTargets()
             isLoaded = true
         } catch {
@@ -153,9 +179,43 @@ final class BudgetsViewModel {
             carriedText: progress.budget.carriedMinor > 0
                 ? "Includes \(Formatters.money(minor: progress.budget.carriedMinor, currency: currency)) carried over" : nil,
             barRatio: min(1, max(0, progress.ratio)),
+            overshoot: progress.overshootRatio,
             status: progress.status,
-            isAheadOfPace: progress.isAheadOfPace
+            isAheadOfPace: progress.isAheadOfPace,
+            leftText: Formatters.money(minor: Money.saturatedMagnitude(remaining), currency: currency),
+            usedText: usedText(spentMinor: progress.spentMinor, limitMinor: progress.limitMinor),
+            perDayText: remaining > 0 ? perDayText(progress.dailyAllowanceMinor) : nil
         )
+    }
+
+    private func makeOverview(_ summary: BudgetEngine.Summary, daysLeft: Int) -> Overview {
+        let remaining = summary.remainingMinor
+        let expected = Int((Double(summary.limitMinor) * paceRatio).rounded())
+        let ahead = Money.saturatedSubtract(summary.spentMinor, expected)
+        let isAhead = ahead > summary.limitMinor / 100
+        return Overview(
+            leftMinor: remaining,
+            leftText: Formatters.money(minor: remaining, currency: currency),
+            perDayText: remaining > 0 ? perDayText(remaining / daysLeft) : nil,
+            daysText: daysLeft == 1 ? "last day" : "\(daysLeft) days left",
+            overText: summary.overCount == 0 ? nil : "\(summary.overCount) of \(rows.count) over",
+            usedText: usedText(spentMinor: summary.spentMinor, limitMinor: summary.limitMinor),
+            paceText: remaining < 0 ? nil
+                : isAhead ? "\(Formatters.wholeMoney(minor: ahead, currency: currency)) over pace" : "On pace",
+            ratio: min(1, max(0, summary.ratio)),
+            overshoot: summary.overshootRatio,
+            isOver: remaining < 0,
+            isAheadOfPace: isAhead
+        )
+    }
+
+    private func usedText(spentMinor: Int, limitMinor: Int) -> String {
+        let spent = Formatters.wholeMoney(minor: spentMinor, currency: currency)
+        return "\(spent) of \(Formatters.wholeMoney(minor: limitMinor, currency: currency))"
+    }
+
+    private func perDayText(_ minor: Int) -> String {
+        "\(Formatters.wholeMoneyDown(minor: minor, currency: currency)) a day"
     }
 
     private func applySummary(_ summary: BudgetEngine.Summary) {

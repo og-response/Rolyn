@@ -23,10 +23,7 @@ enum BudgetEngine {
 
         var limitMinor: Int { budget.spendableMinor }
         var remainingMinor: Int { Money.saturatedSubtract(limitMinor, spentMinor) }
-        var overshootRatio: Double {
-            guard limitMinor > 0 else { return spentMinor > 0 ? 1 : 0 }
-            return min(1, max(0, ratio - 1))
-        }
+        var overshootRatio: Double { BudgetEngine.overshoot(spent: spentMinor, limit: limitMinor) }
         var isOver: Bool { status == .over }
         var isAheadOfPace: Bool { ratio > paceRatio }
     }
@@ -40,6 +37,7 @@ enum BudgetEngine {
         var ratio: Double {
             limitMinor > 0 ? Double(spentMinor) / Double(limitMinor) : 0
         }
+        var overshootRatio: Double { BudgetEngine.overshoot(spent: spentMinor, limit: limitMinor) }
     }
 
     static func progress(
@@ -221,6 +219,11 @@ enum BudgetEngine {
         return covered.contains(tx.effectiveCategoryId ?? Category.uncategorizedId)
     }
 
+    private static func overshoot(spent: Int, limit: Int) -> Double {
+        guard limit > 0 else { return spent > 0 ? 1 : 0 }
+        return min(1, max(0, ratio(spent: spent, limit: limit) - 1))
+    }
+
     private static func ratio(spent: Int, limit: Int) -> Double {
         guard limit > 0 else { return spent > 0 ? 1 : 0 }
         return Double(spent) / Double(limit)
@@ -233,7 +236,7 @@ enum BudgetEngine {
         return .onTrack
     }
 
-    private static func paceRatio(range: ClosedRange<Date>, now: Date, calendar: Calendar) -> Double {
+    static func paceRatio(range: ClosedRange<Date>, now: Date, calendar: Calendar) -> Double {
         let total = dayCount(range, calendar: calendar)
         guard total > 0 else { return 1 }
         if now >= range.upperBound { return 1 }
@@ -241,7 +244,7 @@ enum BudgetEngine {
         return min(1, Double(elapsedDays(range: range, now: now, calendar: calendar)) / Double(total))
     }
 
-    private static func allowanceDays(range: ClosedRange<Date>, now: Date, calendar: Calendar) -> Int {
+    static func allowanceDays(range: ClosedRange<Date>, now: Date, calendar: Calendar) -> Int {
         let total = dayCount(range, calendar: calendar)
         let elapsed = min(total, max(0, elapsedDays(range: range, now: now, calendar: calendar)))
         return max(1, total - elapsed + 1)

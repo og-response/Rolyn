@@ -29,7 +29,7 @@ extension FreeToSpendCard {
 
         amountMinor = plan.amountMinor
         amountText = Formatters.money(minor: plan.amountMinor, currency: currency)
-        perDayText = plan.perDayMinor > 0 ? "\(Self.wholeText(plan.perDayMinor, currency: currency)) a day" : nil
+        perDayText = plan.perDayMinor > 0 ? "\(Formatters.wholeMoneyDown(minor: plan.perDayMinor, currency: currency)) a day" : nil
         shortfallText = plan.amountMinor < 0
             ? "\(Formatters.money(minor: Money.saturatedMagnitude(plan.amountMinor), currency: currency)) short"
             : nil
@@ -49,12 +49,5 @@ extension FreeToSpendCard {
             daysText = plan.daysLeft == 1 ? "Last day" : "\(plan.daysLeft) days left"
             spokenSummary = "\(balanceText) today, \(amountText) after \(paymentsText) this month"
         }
-    }
-
-    @MainActor
-    private static func wholeText(_ minor: Int, currency: Currency) -> String {
-        let unit = (0..<max(0, currency.minorUnitExponent)).reduce(1) { value, _ in value * 10 }
-        guard minor >= unit else { return Formatters.money(minor: minor, currency: currency) }
-        return Formatters.wholeMoney(minor: minor - minor % unit, currency: currency)
     }
 }

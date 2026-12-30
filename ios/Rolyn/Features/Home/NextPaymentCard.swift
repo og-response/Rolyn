@@ -63,6 +63,7 @@ struct HomeRow<Icon: View>: View {
     let subtitle: String
     let amountText: String
     let amountColor: Color
+    var amountNote: String = ""
     @ViewBuilder let icon: Icon
 
     var body: some View {
@@ -78,12 +79,20 @@ struct HomeRow<Icon: View>: View {
                         .foregroundStyle(DS.Colors.textTertiary)
                 }
             }
+            .minimumScaleFactor(0.8)
             Spacer(minLength: DS.Spacing.s)
-            Text(amountText)
-                .font(DS.Font.role(.amount))
-                .monospacedDigit()
-                .foregroundStyle(amountColor)
-                .layoutPriority(1)
+            VStack(alignment: .trailing, spacing: 0) {
+                Text(amountText)
+                    .font(DS.Font.role(.amount))
+                    .monospacedDigit()
+                    .foregroundStyle(amountColor)
+                if !amountNote.isEmpty {
+                    Text(amountNote)
+                        .font(DS.Font.role(.caption))
+                        .foregroundStyle(DS.Colors.textTertiary)
+                }
+            }
+            .layoutPriority(1)
         }
         .lineLimit(1)
         .padding(.horizontal, DS.Spacing.m)

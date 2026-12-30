@@ -10,7 +10,6 @@ struct BudgetRingsRow: View {
         static let stroke: CGFloat = 5
         static let smallestArc = 0.02
         static let smallestText = 0.6
-        static let fullLapOpacity = 0.22
     }
 
     private var overText: String {
@@ -72,7 +71,7 @@ struct BudgetRingsRow: View {
             ZStack {
                 Circle()
                     .strokeBorder(
-                        ring.isOver ? DS.Colors.spent.opacity(Layout.fullLapOpacity) : DS.Colors.tray,
+                        ring.isOver ? DS.Colors.spentTrack : DS.Colors.tray,
                         lineWidth: Layout.stroke
                     )
                 Circle()

@@ -138,6 +138,7 @@ struct HomeShortcutsView: View {
         case .subscriptions: DS.Colors.Icon.indigo
         case .ask: DS.Colors.Icon.teal
         case .goals: DS.Colors.Icon.green
+        case .plan: DS.Colors.Icon.blue
         }
     }
 }

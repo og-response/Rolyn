@@ -199,6 +199,8 @@ struct MainTabView: View {
             route = .budgets
         case "subscriptions":
             route = .subscriptions
+        case "plan":
+            route = .plan
         case "settings":
             route = .settings
         default:

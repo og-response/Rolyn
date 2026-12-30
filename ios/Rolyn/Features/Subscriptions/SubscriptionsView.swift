@@ -8,9 +8,11 @@ struct SubscriptionsView: View {
     @State private var showsPaywall = false
     @State private var openSwipeRow: UUID?
     private let deps: AppDependencies
+    private let isPushed: Bool
 
-    init(deps: AppDependencies) {
+    init(deps: AppDependencies, isPushed: Bool = false) {
         self.deps = deps
+        self.isPushed = isPushed
         _viewModel = State(initialValue: SubscriptionsViewModel(deps: deps))
     }
 
@@ -18,15 +20,17 @@ struct SubscriptionsView: View {
         ZStack {
             AuraBackground()
             VStack(spacing: 0) {
-                HStack {
-                    CircleIconButton(systemName: "chevron.left", tint: DS.Colors.textPrimary) { dismiss() }
-                        .accessibilityLabel("Back")
-                        .accessibilityIdentifier("subscriptions.back")
-                    Spacer()
+                if !isPushed {
+                    HStack {
+                        CircleIconButton(systemName: "chevron.left", tint: DS.Colors.textPrimary) { dismiss() }
+                            .accessibilityLabel("Back")
+                            .accessibilityIdentifier("subscriptions.back")
+                        Spacer()
+                    }
+                    .padding(.horizontal, DS.Spacing.margin)
+                    .padding(.vertical, 8)
+                    .zIndex(1)
                 }
-                .padding(.horizontal, DS.Spacing.margin)
-                .padding(.vertical, 8)
-                .zIndex(1)
 
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {

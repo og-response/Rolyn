@@ -21,4 +21,10 @@ final class FormattersTests: XCTestCase {
     func testForcedSign() {
         XCTAssertEqual(Formatters.money(minor: 823_456, currency: .pln, forceSign: true), "+8\u{00A0}234,56 zł")
     }
+
+    func testADailyAmountIsRoundedDownSoItNeverPromisesTooMuch() {
+        XCTAssertEqual(Formatters.wholeMoneyDown(minor: 653, currency: .pln), "6 zł")
+        XCTAssertEqual(Formatters.wholeMoneyDown(minor: 125_099, currency: .pln), "1\u{00A0}250 zł")
+        XCTAssertEqual(Formatters.wholeMoneyDown(minor: 45, currency: .pln), "0,45 zł")
+    }
 }

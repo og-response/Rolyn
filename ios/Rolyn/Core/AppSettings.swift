@@ -4,12 +4,12 @@ import UIKit
 import WidgetKit
 
 enum HomeShortcut: String, CaseIterable, Identifiable, Sendable {
-    case insights, statistics, budgets, subscriptions, ask, goals
+    case insights, statistics, budgets, subscriptions, ask, goals, plan
 
     var id: String { rawValue }
 
     static let maxSelected = 4
-    static let `default`: [HomeShortcut] = [.insights, .statistics, .budgets, .subscriptions]
+    static let `default`: [HomeShortcut] = [.ask, .statistics, .plan]
 
     var icon: String {
         switch self {
@@ -19,6 +19,7 @@ enum HomeShortcut: String, CaseIterable, Identifiable, Sendable {
         case .subscriptions: "repeat"
         case .ask: "bubble.left.and.text.bubble.right"
         case .goals: "flag.checkered"
+        case .plan: "calendar"
         }
     }
 
@@ -30,6 +31,7 @@ enum HomeShortcut: String, CaseIterable, Identifiable, Sendable {
         case .subscriptions: "Subscriptions"
         case .ask: "Olyn AI"
         case .goals: "Goals"
+        case .plan: "Plan"
         }
     }
 }

@@ -199,31 +199,19 @@ enum FreeToSpendEngine {
     // MARK: - Payments
 
     private struct Charge {
-        let id: UUID
+        let schedule: ScheduledCharge
         let amountMinor: Int
-        let anchor: Date
-        let schedule: RecurringRule.Schedule
 
         func firstDate(from today: Date, calendar: Calendar) -> Date {
-            let start = calendar.startOfDay(for: anchor)
-            guard start < today else { return start }
-            return RecurringEngine.firstOccurrence(onOrAfter: today, schedule: schedule, calendar: calendar)
+            schedule.firstDate(from: today, calendar: calendar)
         }
 
         func dates(from today: Date, until end: Date, calendar: Calendar) -> [FreeToSpendPlan.Payment] {
-            var result: [FreeToSpendPlan.Payment] = []
-            var date = firstDate(from: today, calendar: calendar)
-            while date < end {
-                result.append(payment(on: date))
-                let next = RecurringEngine.next(after: date, schedule: schedule, calendar: calendar)
-                guard next > date else { break }
-                date = next
-            }
-            return result
+            schedule.dates(from: today, until: end, calendar: calendar).map(payment)
         }
 
         func payment(on date: Date) -> FreeToSpendPlan.Payment {
-            FreeToSpendPlan.Payment(chargeId: id, date: date, amountMinor: amountMinor)
+            FreeToSpendPlan.Payment(chargeId: schedule.id, date: date, amountMinor: amountMinor)
         }
     }
 
@@ -233,23 +221,11 @@ enum FreeToSpendEngine {
                   let amountMinor = input.amountMinor(rule.money),
                   leavesCountedAccounts(rule.kind, accountIds: input.accountIds)
             else { return nil }
-            return Charge(
-                id: rule.id,
-                amountMinor: amountMinor,
-                anchor: rule.nextFireDate,
-                schedule: rule.schedule
-            )
+            return Charge(schedule: ScheduledCharge(rule), amountMinor: amountMinor)
         }
         let fromSubscriptions = input.subscriptions.compactMap { item -> Charge? in
             guard let amountMinor = input.amountMinor(item.amount) else { return nil }
-            let parts = input.calendar.dateComponents([.month, .day], from: item.nextChargeDate)
-            let day = parts.day ?? 1
-            return Charge(
-                id: item.id,
-                amountMinor: amountMinor,
-                anchor: item.nextChargeDate,
-                schedule: item.cadence == .monthly ? .monthly(day: day) : .yearly(month: parts.month ?? 1, day: day)
-            )
+            return Charge(schedule: ScheduledCharge(item, calendar: input.calendar), amountMinor: amountMinor)
         }
         return (fromRules + fromSubscriptions).filter { $0.amountMinor > 0 }
     }

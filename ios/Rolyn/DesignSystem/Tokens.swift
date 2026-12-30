@@ -66,6 +66,7 @@ enum DS {
         static let greenTint = adaptive(light: 0xDDF6E8, dark: 0x0F3021)
         static let spent = adaptive(light: 0xB23B12, dark: 0xFF9D73)
         static let spentTint = adaptive(light: 0xFFE9DF, dark: 0x3A1F14)
+        static let spentTrack = spent.opacity(0.22)
         static let orange = adaptive(light: 0xC06F0E, dark: 0xF0A548)
         static let blue = adaptive(light: 0x2E6FDB, dark: 0x82A9F6)
 
@@ -149,6 +150,8 @@ enum DS {
         static let key: CGFloat = 48
         static let compactKey: CGFloat = 40
         static let budgetRing: CGFloat = 60
+        static let bar: CGFloat = 8
+        static let heroBar: CGFloat = 12
         static let floatingAction: CGFloat = 58
         static let floatingVoice: CGFloat = 66
         static let floatingBarSpace = floatingVoice + Spacing.s * 3 + Spacing.m

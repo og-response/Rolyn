@@ -261,6 +261,7 @@ struct HomeView: View {
         case .subscriptions: route = .subscriptions
         case .ask: route = .ask
         case .goals: route = .goals
+        case .plan: route = .plan
         }
     }
 
@@ -579,6 +580,8 @@ struct HomeView: View {
             }
         case .subscriptions:
             SubscriptionsView(deps: deps)
+        case .plan:
+            PlanView(deps: deps)
         case .ask:
             NavigationStack {
                 AskView(deps: deps).sheetCloseButton()

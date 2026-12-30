@@ -44,6 +44,37 @@ struct CircleIconButton: View {
     }
 }
 
+struct GlassIconLabel: View {
+    let systemName: String
+    var tint: Color = DS.Colors.textPrimary
+
+    var body: some View {
+        Image(systemName: systemName)
+            .font(DS.Font.system(size: DS.Size.iconGlyph, weight: .semibold))
+            .foregroundStyle(tint)
+            .frame(width: DS.Size.iconButton, height: DS.Size.iconButton)
+            .contentShape(Circle())
+            .dsControlGlass(in: Circle())
+    }
+}
+
+struct GlassIconButton: View {
+    let systemName: String
+    let label: String
+    let identifier: String
+    var tint: Color = DS.Colors.textPrimary
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            GlassIconLabel(systemName: systemName, tint: tint)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(identifier)
+    }
+}
+
 struct PrimaryButtonStyle: ButtonStyle {
     // Compact is the empty-state call to action: as wide as its label, one step shorter.
     var compact = false

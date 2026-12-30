@@ -116,10 +116,10 @@ struct AddTransactionView: View {
     private var header: some View {
         GlassEffectContainer(spacing: DS.Spacing.s) {
             HStack(spacing: DS.Spacing.s) {
-                EntryIconButton(systemName: "xmark", label: "Close", identifier: "add.close") { dismiss() }
+                GlassIconButton(systemName: "xmark", label: "Close", identifier: "add.close") { dismiss() }
                 EntryKindSwitch(viewModel: viewModel)
                 if viewModel.isEditing, let onDelete, let id = viewModel.editingTransaction?.id {
-                    EntryIconButton(
+                    GlassIconButton(
                         systemName: "trash", label: "Delete", identifier: "add.delete", tint: DS.Colors.spent
                     ) {
                         HapticsEngine.shared.action()

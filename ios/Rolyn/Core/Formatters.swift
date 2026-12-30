@@ -80,6 +80,12 @@ enum Formatters {
         return formatter.string(from: value) ?? "\(value)"
     }
 
+    static func wholeMoneyDown(minor: Int, currency: Currency) -> String {
+        let unit = (0..<max(0, currency.minorUnitExponent)).reduce(1) { value, _ in value * 10 }
+        guard minor >= unit else { return money(minor: minor, currency: currency) }
+        return wholeMoney(minor: minor - minor % unit, currency: currency)
+    }
+
     static func shortDate(_ date: Date) -> String { shortDate.string(from: date) }
     static func weekday(_ date: Date) -> String { weekday.string(from: date) }
     static func dayNumber(_ date: Date) -> String { dayNumber.string(from: date) }

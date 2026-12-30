@@ -88,6 +88,7 @@ final class HomeViewModel {
         case allOperations
         case reviewOperations
         case subscriptions
+        case plan
         case ask
         case askVoice
         case goals
@@ -114,6 +115,7 @@ final class HomeViewModel {
             case .allOperations: "all"
             case .reviewOperations: "review"
             case .subscriptions: "subscriptions"
+            case .plan: "plan"
             case .ask: "ask"
             case .askVoice: "ask-voice"
             case .goals: "goals"

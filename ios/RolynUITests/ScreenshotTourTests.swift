@@ -18,13 +18,14 @@ final class ScreenshotTourTests: XCTestCase {
         ]),
     ]
 
-    private let homeDestinations: [(name: String, label: String)] = [
-        ("add-transaction", "Add transaction"),
-        ("settings", "Settings"),
-        ("statistics", "Statistics"),
-        ("budgets", "Budgets"),
-        ("subscriptions", "Subscriptions"),
-        ("forecast", "Forecast"),
+    private let homeDestinations: [(name: String, label: String, shortcut: String?)] = [
+        ("add-transaction", "Add transaction", nil),
+        ("settings", "Settings", nil),
+        ("statistics", "Statistics", nil),
+        ("plan", "Plan", nil),
+        ("budgets", "Budgets", "budgets"),
+        ("subscriptions", "Subscriptions", "subscriptions"),
+        ("forecast", "Forecast", "insights"),
     ]
 
     func testScreenshotTour() {
@@ -43,7 +44,7 @@ final class ScreenshotTourTests: XCTestCase {
             home.terminate()
 
             for destination in homeDestinations {
-                let app = launch(look)
+                let app = launch(look, extra: destination.shortcut.map { ["-settings.homeShortcuts", "(\($0))"] } ?? [])
                 if open(destination.label, in: app) {
                     sleep(2)
                     snap(app, look, destination.name)

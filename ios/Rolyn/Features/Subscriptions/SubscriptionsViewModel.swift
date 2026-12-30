@@ -4,8 +4,34 @@ import Observation
 @MainActor
 @Observable
 final class SubscriptionsViewModel {
+    struct Month: Hashable {
+        struct Item: Identifiable, Hashable {
+            let id: PaymentMonth.Payment.ID
+            var name: String
+            var amountText: String
+            var dayText: String
+            var isToday: Bool
+            var icon: String
+            var colorHex: UInt32
+            var imageData: Data?
+        }
+
+        var title: String
+        var totalMinor: Int
+        var totalText: String?
+        var countText: String
+        var longCountText: String
+        var note: String?
+        var items: [Item]
+    }
+
     var errorMessage: String?
     private var workspaceID: UUID?
+    private(set) var isLoaded = false
+    private var categoryByCharge: [UUID: Category] = [:]
+    private var ruleCharges: [ScheduledCharge] = []
+    private var recordedCount = 0
+    private(set) var month: Month?
     private(set) var subscriptions: [Subscription] = []
     private(set) var recurringCharges: [Subscription] = []
     private(set) var shownMonth: Date
@@ -114,10 +140,27 @@ final class SubscriptionsViewModel {
         do {
             let scope = try await deps.activeScope()
             workspaceID = scope.workspace.id
-            subscriptions = try await deps.subscriptions.subscriptionItems(workspaceId: scope.workspace.id)
-            let ids = Set(scope.accounts.map(\.id))
-            rules = try await deps.recurringRules.all().filter { ids.contains($0.accountId) }
+            let ids = scope.accounts.map(\.id)
+            async let savedRequest = deps.subscriptions.subscriptionItems(workspaceId: scope.workspace.id)
+            async let rulesRequest = deps.recurringRules.all()
+            async let categoriesRequest = deps.categories.all(workspaceId: scope.workspace.id)
+            async let recentRequest = deps.transactions.inRange(monthRange(deps.clock.now), accountIds: ids)
+            let (saved, allRules, categories, recent) = try await (
+                savedRequest, rulesRequest, categoriesRequest, recentRequest
+            )
+            subscriptions = saved
+            rules = allRules.filter { ids.contains($0.accountId) }
+            let categoryById = Dictionary(keepingFirst: categories.map { ($0.id, $0) })
+            categoryByCharge = Dictionary(keepingFirst: rules.compactMap { rule in
+                rule.categoryId.flatMap { categoryById[$0] }.map { (rule.id, $0) }
+            })
+            recordedCount = recent.filter { $0.recurringRuleId != nil && $0.kind == .expense }.count
         } catch { errorMessage = error.localizedDescription; return }
+        defer {
+            isLoaded = true
+            month = makeMonth()
+        }
+        ruleCharges = rules.filter { $0.kind == .expense }.map { ScheduledCharge($0) }
         recurringCharges = rules.compactMap { rule in
             guard case .expense = rule.kind else { return nil }
             let cadence: Subscription.Cadence
@@ -159,6 +202,85 @@ final class SubscriptionsViewModel {
         for query in queries {
             if let data = await logos.logo(forBrand: query) { brandLogos[query] = data }
         }
+        month = makeMonth()
+    }
+
+    // MARK: - This month
+
+    static let followingCount = 5
+
+    private func monthRange(_ now: Date) -> ClosedRange<Date> {
+        StatsPeriod.thisMonth.range(now: now, settings: AppSettings.shared.periodSettings)
+    }
+
+    private func makeMonth() -> Month? {
+        guard let deps, !isEmpty else { return nil }
+        let now = deps.clock.now
+        let range = monthRange(now)
+        let plan = PaymentMonth(
+            charges: subscriptions.map { ScheduledCharge($0, calendar: calendar) } + ruleCharges,
+            recordedCount: recordedCount,
+            range: range,
+            now: now,
+            calendar: calendar
+        )
+        let chargeById = Dictionary(keepingFirst: allCharges.map { ($0.id, $0) })
+        let rates = deps.totalRates()
+        let currency = primaryCurrency
+        var total = 0
+        var missing: [Currency] = []
+        for payment in plan.left {
+            guard let price = chargeById[payment.chargeId]?.amount else { continue }
+            if let converted = rates.convert(price, to: currency, on: nil, calendar: calendar) {
+                total = Money.saturatedAdd(total, converted.magnitudeMinor)
+            } else {
+                missing.append(price.currency)
+            }
+        }
+        let isDone = plan.left.isEmpty
+        let shown = isDone ? Array(plan.following.prefix(Self.followingCount)) : plan.left
+        return Month(
+            title: (isDone ? "Nothing left to pay " : "Still to pay ") + monthEnd(range),
+            totalMinor: total,
+            totalText: isDone ? nil : Formatters.money(minor: total, currency: currency),
+            countText: isDone ? "Next" : "\(plan.left.count) of \(plan.count) left",
+            longCountText: "\(plan.left.count) of \(plan.count) \(plan.count == 1 ? "payment" : "payments") left",
+            note: Self.missingNote(missing),
+            items: shown.compactMap { payment in
+                chargeById[payment.chargeId].map { item($0, on: payment, isDone: isDone, now: now) }
+            }
+        )
+    }
+
+    private func item(_ charge: Subscription, on payment: PaymentMonth.Payment, isDone: Bool, now: Date) -> Month.Item {
+        let category = categoryByCharge[charge.id]
+        let isToday = calendar.isDate(payment.date, inSameDayAs: now)
+        let day = isDone
+            ? Formatters.shortDate(payment.date)
+            : "\(Formatters.weekday(payment.date).prefix(3)) \(calendar.component(.day, from: payment.date))"
+        return Month.Item(
+            id: payment.id,
+            name: charge.name,
+            amountText: amountText(charge),
+            dayText: isToday ? "Today" : day,
+            isToday: isToday,
+            icon: category?.icon ?? "arrow.2.squarepath",
+            colorHex: category?.colorHex ?? charge.colorHex,
+            imageData: charge.logoData ?? category?.imageData ?? logoData(for: charge)
+        )
+    }
+
+    private func monthEnd(_ range: ClosedRange<Date>) -> String {
+        AppSettings.shared.periodSettings.startDayOfMonth == 1
+            ? "in \(Self.monthNames[calendar.component(.month, from: range.lowerBound) - 1])"
+            : "by \(Formatters.shortDate(range.upperBound))"
+    }
+
+    private static func missingNote(_ currencies: [Currency]) -> String? {
+        guard !currencies.isEmpty else { return nil }
+        let codes = Set(currencies.map(\.code)).sorted().joined(separator: ", ")
+        let noun = currencies.count == 1 ? "payment" : "payments"
+        return "Without \(currencies.count) \(noun) in \(codes)"
     }
 
     // MARK: - Calendar (shown month, with recurrence)

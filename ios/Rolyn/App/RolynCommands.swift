@@ -15,6 +15,7 @@ struct RolynCommands: Commands {
             link("Goals", WidgetLink.goals, "4")
             link("Subscriptions", WidgetLink.subscriptions, "5")
             link("Olyn AI", WidgetLink.olyn, "6")
+            link("Plan", WidgetLink.plan, "7")
         }
     }
 

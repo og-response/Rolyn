@@ -59,25 +59,3 @@ struct EntryBackdrop: View {
         }
     }
 }
-
-struct EntryIconButton: View {
-    let systemName: String
-    let label: String
-    let identifier: String
-    var tint: Color = DS.Colors.textPrimary
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: systemName)
-                .font(DS.Font.system(size: DS.Size.iconGlyph, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: DS.Size.iconButton, height: DS.Size.iconButton)
-                .contentShape(Circle())
-                .dsControlGlass(in: Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-        .accessibilityIdentifier(identifier)
-    }
-}

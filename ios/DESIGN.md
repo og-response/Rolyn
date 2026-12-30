@@ -36,6 +36,11 @@ glossy category tiles that carry the colour. Home opens with one centred number.
   large. A budget ring is the accent colour up to its limit. Past it the ring turns pale
   `spent` and a second lap in full `spent` shows by how much. Only the glyph has the
   category colour.
+- **Plan, top to bottom:** what is left in budgets, the bar of the month, the three fullest
+  budgets, the payments left this month, the loan. Without budgets the payments lead.
+- **`PaceBar`:** the fill is money and the tick is today, so a fill past the tick means
+  spending too fast. Past the limit it follows the ring: `spentTrack` and a second lap in
+  `spent`, no tick. "Today" is written once, over the bar of the hero.
 - **Trend:** `TrendPlot` draws one line from the left edge of the screen: solid up to
   today, dotted after it, no axis. Three labels at most (start, today, end), and the ones
   that would touch are dropped. Hold to read a day.
