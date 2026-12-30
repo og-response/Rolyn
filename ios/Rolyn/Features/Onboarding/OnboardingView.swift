@@ -17,6 +17,9 @@ enum OnboardingGate {
             defaults.set(true, forKey: startedKey)
             return true
         }
+        #if DEBUG
+        if DemoData.isEnabled { return false }
+        #endif
         if defaults.bool(forKey: completedKey) { return false }
         if !defaults.bool(forKey: startedKey),
            existingInstallKeys.contains(where: { defaults.object(forKey: $0) != nil }) {

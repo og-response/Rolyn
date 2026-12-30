@@ -382,6 +382,14 @@ final class AppSettings {
 
     private init() {
         let defaults = UserDefaults.standard
+        var storedLoan = SecureStorage.getString(forKey: Keys.loan)
+            .flatMap { try? JSONDecoder().decode(Loan.self, from: Data($0.utf8)) }
+        #if DEBUG
+        if DemoData.isEnabled {
+            DemoData.overrideSettings(defaults)
+            storedLoan = DemoData.loan
+        }
+        #endif
         appearance = Appearance(rawValue: defaults.string(forKey: Keys.appearance) ?? "") ?? .system
         theme = DS.Theme(rawValue: defaults.string(forKey: Keys.theme) ?? "") ?? .sapphire
         font = AppFont(rawValue: defaults.string(forKey: Keys.font) ?? "") ?? .system
@@ -390,8 +398,7 @@ final class AppSettings {
             stored: defaults.string(forKey: Keys.activityListStyle)
         )
         userName = SecureStorage.getString(forKey: Keys.userName) ?? ""
-        loan = SecureStorage.getString(forKey: Keys.loan)
-            .flatMap { try? JSONDecoder().decode(Loan.self, from: Data($0.utf8)) }
+        loan = storedLoan
         firstWeekday = defaults.object(forKey: Keys.firstWeekday) as? Int ?? 2
         startDayOfMonth = defaults.object(forKey: Keys.startDayOfMonth) as? Int ?? 1
         comparePeriods = defaults.object(forKey: Keys.comparePeriods) as? Bool ?? true

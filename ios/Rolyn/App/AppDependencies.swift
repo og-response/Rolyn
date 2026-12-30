@@ -7,7 +7,7 @@ import WidgetKit
 enum UITestMode {
     static var isEnabled: Bool {
         #if DEBUG && targetEnvironment(simulator)
-        ProcessInfo.processInfo.arguments.contains("--ui-testing")
+        ProcessInfo.processInfo.arguments.contains("--ui-testing") || DemoData.isEnabled
         #else
         false
         #endif
@@ -194,6 +194,9 @@ final class AppDependencies {
                 }
             }
             try await newStore.seedIfNeeded()
+            #if DEBUG
+            if inMemory, DemoData.isEnabled { try await DemoData.fill(newStore, now: now) }
+            #endif
             LaunchMetrics.mark("seed done")
             if cloudKit, didReceiveCloudImport {
                 try await newStore.reconcileAfterRemoteChange()
