@@ -16,6 +16,7 @@ struct RolynApp: App {
             OnboardingView {
                 withAnimation(.easeInOut(duration: 0.35)) { showsOnboarding = false }
             }
+            .modifier(ReadableColumn())
             .transition(.opacity)
         } else {
             MainTabView()
@@ -32,7 +33,6 @@ struct RolynApp: App {
                 root
                 #endif
             }
-                .modifier(ReadableColumn())
                 .font(DS.Font.system(size: 17))
                 .tint(DS.Colors.accent)
                 .task {

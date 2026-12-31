@@ -9,12 +9,13 @@ struct AccountTilesRow: View {
     let onAdd: () -> Void
 
     @State private var position = ScrollPosition(idType: String.self)
+    @Environment(\.horizontalSizeClass) private var width
 
     private enum Layout {
-        static let columns = 5
-        static let span = 2
         static let height: CGFloat = 112
     }
+
+    private var tiles: (columns: Int, span: Int) { width == .regular ? (4, 1) : (5, 2) }
 
     var body: some View {
         ScrollView(.horizontal) {
@@ -22,12 +23,12 @@ struct AccountTilesRow: View {
                 ForEach(accounts) { account in
                     tile(account)
                         .containerRelativeFrame(
-                            .horizontal, count: Layout.columns, span: Layout.span, spacing: DS.Spacing.s
+                            .horizontal, count: tiles.columns, span: tiles.span, spacing: DS.Spacing.s
                         )
                 }
                 addTile
                     .containerRelativeFrame(
-                        .horizontal, count: Layout.columns, span: Layout.span, spacing: DS.Spacing.s
+                        .horizontal, count: tiles.columns, span: tiles.span, spacing: DS.Spacing.s
                     )
             }
             .scrollTargetLayout()
