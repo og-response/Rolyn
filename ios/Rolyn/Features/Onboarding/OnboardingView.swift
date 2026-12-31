@@ -4,6 +4,7 @@ struct OnboardingView: View {
     let onFinish: () -> Void
 
     @State private var model = OnboardingModel()
+    @State private var topInset = DS.Spacing.s
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -27,7 +28,9 @@ struct OnboardingView: View {
                     .transition(stepTransition)
                     .frame(maxHeight: .infinity)
             }
+            .padding(.top, max(0, DS.Spacing.s - topInset))
         }
+        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { topInset = $0 }
         .animation(reduceMotion ? DS.Motion.appear : DS.Motion.spring, value: model.step)
         .task {
             model.settings.applyAppearanceToWindows()
@@ -184,7 +187,7 @@ struct OnboardingScroll<Content: View>: View {
 
     var body: some View {
         ScrollView { content }
-            .scrollIndicators(.hidden)
+            .scrollIndicatorsFlash(onAppear: true)
             .scrollBounceBehavior(.basedOnSize)
             .dsSoftScrollEdge(.all)
     }

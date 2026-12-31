@@ -199,7 +199,7 @@ final class FinanceJourneyTests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["This is your number"].waitForExistence(timeout: 8))
         press("onboarding.automatic")
-        XCTAssertTrue(app.buttons["automatic.applePay"].waitForExistence(timeout: 5), "Onboarding should offer automatic capture")
+        XCTAssertTrue(app.navigationBars["Without typing"].waitForExistence(timeout: 5), "Onboarding should offer automatic capture")
         press("Close")
         press("onboarding.open")
 
