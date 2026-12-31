@@ -53,6 +53,7 @@ final class CoffeeStore {
         guard menu != .open else { return }
         menu = .loading
         let found = (try? await Product.products(for: Coffee.allCases.map(\.id))) ?? []
+        guard !Task.isCancelled, menu != .open else { return }
         products = Dictionary(first: found)
         menu = products.isEmpty ? .closed : .open
     }

@@ -27,6 +27,16 @@ final class CoffeeStoreTests: XCTestCase {
         for coffee in Coffee.allCases { XCTAssertNotNil(store.price(of: coffee), coffee.title) }
     }
 
+    func testClosingTheScreenWhileItLoadsIsNotAnError() async {
+        let store = CoffeeStore()
+        let screen = Task { await store.load() }
+        screen.cancel()
+        await screen.value
+        XCTAssertEqual(store.menu, .loading)
+        await store.load()
+        XCTAssertEqual(store.menu, .open)
+    }
+
     func testABoughtCoffeeIsThankedAndFinished() async {
         let store = CoffeeStore()
         await store.load()
