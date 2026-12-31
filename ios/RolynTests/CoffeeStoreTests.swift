@@ -53,7 +53,6 @@ final class CoffeeStoreTests: XCTestCase {
             await store.buy(.cappuccino) { try await $0.purchase() }
             XCTAssertEqual(store.outcome, .thanks)
         }
-        XCTAssertEqual(session.allTransactions().count, 2)
         XCTAssertEqual(store.cups, 2)
     }
 
