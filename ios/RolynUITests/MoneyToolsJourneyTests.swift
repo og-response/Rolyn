@@ -58,7 +58,7 @@ final class MoneyToolsJourneyTests: XCTestCase {
         tap(app.buttons["categories.newGroup"])
         enter("Everyday", in: app.textFields["group.name"])
         app.swipeUp()
-        let members = app.scrollViews.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'food' OR label CONTAINS[c] 'transport'"))
+        let members = app.scrollViews.buttons.matching(NSPredicate(format: "(label CONTAINS[c] 'food' OR label CONTAINS[c] 'transport') AND NOT label CONTAINS 'subcategor'"))
         XCTAssertTrue(members.firstMatch.waitForExistence(timeout: 5))
         for index in 0..<members.count { members.element(boundBy: index).tap() }
         attach("group-form")
