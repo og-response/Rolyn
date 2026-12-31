@@ -8,12 +8,6 @@ The [GNU GPL 3.0](LICENSE) of Rolyn does not cover the material on this page.
 
 The logos of these companies are not in this repository. See [ios/BRAND_CATALOG.md](ios/BRAND_CATALOG.md).
 
-## Swift packages
-
-| Package | Licence |
-|---|---|
-| [RevenueCat](https://github.com/RevenueCat/purchases-ios-spm) | MIT |
-
 ## Fonts
 
 The fonts in `ios/Rolyn/Resources/Fonts/` are under the SIL Open Font License 1.1. The license text of each font is in the same folder.

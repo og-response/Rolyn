@@ -78,7 +78,6 @@ final class StatisticsViewModelTests: XCTestCase {
 
     override func setUp() async throws {
         try await super.setUp()
-        FreeTier.isPro = { true }
         savedCompare = settings.comparePeriods
         savedShowsAll = settings.homeShowsAllAccounts
         savedWorkspaceId = settings.selectedWorkspaceId
@@ -87,7 +86,6 @@ final class StatisticsViewModelTests: XCTestCase {
     }
 
     override func tearDown() async throws {
-        FreeTier.isPro = { RevenueCatManager.shared.hasPro }
         settings.comparePeriods = savedCompare
         settings.homeShowsAllAccounts = savedShowsAll
         settings.selectedWorkspaceId = savedWorkspaceId

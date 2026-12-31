@@ -133,18 +133,10 @@ final class WorkspacesViewModel {
                                    action: descriptor.isOwner ? "Invite & manage" : "View participants")
     }
 
-    var showsPaywall = false
-
-    @discardableResult
-    func startCreate() -> Bool {
-        guard FreeTier.isPro() || workspaces.count < FreeTier.workspaces else {
-            showsPaywall = true
-            return false
-        }
+    func startCreate() {
         editing = nil
         formDraft = .draft(after: workspaces)
         showForm = true
-        return true
     }
 
     func startEdit(id: UUID) {

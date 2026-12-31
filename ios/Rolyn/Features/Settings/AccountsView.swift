@@ -71,10 +71,6 @@ struct AccountsView: View {
         }
         .task(id: deps.dataRevision) { await viewModel.load() }
         .sheet(isPresented: Binding(
-            get: { viewModel.showsPaywall },
-            set: { viewModel.showsPaywall = $0 }
-        )) { ProPaywallView() }
-        .sheet(isPresented: Binding(
             get: { viewModel.showForm },
             set: { viewModel.showForm = $0 }
         )) {

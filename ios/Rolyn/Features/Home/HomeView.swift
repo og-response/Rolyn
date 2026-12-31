@@ -10,7 +10,6 @@ struct HomeView: View {
     @State private var showWorkspaces = false
     @State private var sharingWorkspace: Workspace?
     @State private var showNewAccount = false
-    @State private var showsPaywall = false
     @State private var editAccount: Account?
     @State private var adjustAccount: Account?
     @State private var openSwipeRow: UUID?
@@ -70,7 +69,6 @@ struct HomeView: View {
                 Task { await viewModel?.refresh() }
             }
         }
-        .sheet(isPresented: $showsPaywall) { ProPaywallView() }
         .sheet(isPresented: $showNewAccount) {
             if let viewModel {
                 AccountFormView(
@@ -224,11 +222,7 @@ struct HomeView: View {
     }
 
     private func addAccount() {
-        if FreeTier.isPro() || (viewModel?.accounts.count ?? 0) < FreeTier.accounts {
-            showNewAccount = true
-        } else {
-            showsPaywall = true
-        }
+        showNewAccount = true
     }
 
     private func header(_ viewModel: HomeViewModel) -> some View {

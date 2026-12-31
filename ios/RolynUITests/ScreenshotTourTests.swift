@@ -53,11 +53,6 @@ final class ScreenshotTourTests: XCTestCase {
                 }
                 app.terminate()
             }
-
-            let paywall = launch(look, extra: ["--show-paywall"])
-            sleep(3)
-            snap(paywall, look, "paywall")
-            paywall.terminate()
         }
     }
 

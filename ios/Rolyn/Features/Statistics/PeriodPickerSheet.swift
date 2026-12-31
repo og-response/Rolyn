@@ -13,7 +13,6 @@ struct PeriodPickerSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var settings = AppSettings.shared
     @State private var mode: CustomMode?
-    @State private var showsPaywall = false
 
     private enum CustomMode: String, Identifiable {
         case range, month
@@ -39,7 +38,6 @@ struct PeriodPickerSheet: View {
             .navigationTitle("Period")
             .navigationBarTitleDisplayMode(.inline)
             .sheetCloseButton()
-            .sheet(isPresented: $showsPaywall) { ProPaywallView() }
             .sheet(item: $mode) { mode in
                 switch mode {
                 case .range:
@@ -61,9 +59,9 @@ struct PeriodPickerSheet: View {
 
     private var customCard: some View {
         VStack(spacing: 0) {
-            row(title: "Custom", isSelected: isCustomSelected, locked: !FreeTier.isPro()) { mode = .range }
+            row(title: "Custom", isSelected: isCustomSelected) { mode = .range }
             separator
-            row(title: "Specific month", isSelected: isMonthSelected, locked: !FreeTier.isPro()) { mode = .month }
+            row(title: "Specific month", isSelected: isMonthSelected) { mode = .month }
         }
         .dsSurfaceCard(cornerRadius: DS.Radius.card)
     }
@@ -99,7 +97,7 @@ struct PeriodPickerSheet: View {
         VStack(spacing: 0) {
             ForEach(Array(presets.enumerated()), id: \.element.id) { index, preset in
                 if index > 0 { separator }
-                row(title: preset.listTitle, isSelected: preset.id == selected.id, locked: !FreeTier.isPro() && !preset.isFree) {
+                row(title: preset.listTitle, isSelected: preset.id == selected.id) {
                     onSelect(preset)
                     dismiss()
                 }
@@ -126,21 +124,15 @@ struct PeriodPickerSheet: View {
         .dsSurfaceCard(cornerRadius: DS.Radius.card)
     }
 
-    private func row(title: String, isSelected: Bool, locked: Bool = false, action: @escaping () -> Void) -> some View {
+    private func row(title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
         Button {
             HapticsEngine.shared.keyTap()
-            if locked { showsPaywall = true } else { action() }
+            action()
         } label: {
             HStack {
                 Text(title)
                     .font(DS.Font.system(size: 17))
                     .foregroundStyle(DS.Colors.textPrimary)
-                if locked {
-                    Image(systemName: "lock.fill")
-                        .font(DS.Font.system(size: 13, weight: .semibold))
-                        .foregroundStyle(DS.Colors.textSecondary)
-                        .accessibilityLabel("Rolyn Pro")
-                }
                 Spacer()
                 ZStack {
                     Color.clear

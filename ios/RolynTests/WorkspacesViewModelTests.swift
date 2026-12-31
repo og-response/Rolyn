@@ -96,7 +96,7 @@ final class WorkspacesViewModelTests: XCTestCase {
     func testCreateDraftIdentitySurvivesWorkspaceReloadWhileFormIsOpen() async throws {
         let model = WorkspacesViewModel(deps: AppDependencies(inMemory: true))
         await model.load()
-        XCTAssertTrue(model.startCreate())
+        model.startCreate()
         let id = model.makeDraft().id
         await model.load()
         XCTAssertEqual(model.makeDraft().id, id,

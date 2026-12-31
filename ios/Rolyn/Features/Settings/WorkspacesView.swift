@@ -78,10 +78,6 @@ struct WorkspacesView: View {
             await viewModel.refreshCollaboration()
         }
         .onChange(of: deps.dataRevision) { _, _ in Task { await viewModel.load() } }
-        .sheet(isPresented: Binding(
-            get: { viewModel.showsPaywall },
-            set: { viewModel.showsPaywall = $0 }
-        )) { ProPaywallView() }
         .sheet(isPresented: Binding(get: { sharingWorkspaceID != nil }, set: { if !$0 { sharingWorkspaceID = nil } })) {
             if let id = sharingWorkspaceID, let service = deps.sharing {
                 NavigationStack {
@@ -247,7 +243,8 @@ struct WorkspacesView: View {
                 .foregroundStyle(DS.Colors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             Button("Create shared workspace") {
-                sharesAfterSave = viewModel.startCreate()
+                sharesAfterSave = true
+                viewModel.startCreate()
             }
             .buttonStyle(.dsPrimary)
             .disabled(!viewModel.isLoaded)

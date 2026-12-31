@@ -249,24 +249,15 @@ final class ApplePayAutomationViewModelTests: XCTestCase {
         XCTAssertEqual(legacy.method, .cardTap)
     }
 
-    func testSeenCardsCanBeLinkedWithoutCategorySubscriptionLimit() async throws {
+    func testASeenCardCanBeLinkedAndUnlinked() async throws {
         let defaults = try isolatedDefaults()
-        let originalPro = FreeTier.isPro
-        FreeTier.isPro = { false }
-        defer { FreeTier.isPro = originalPro }
         let deps = AppDependencies(inMemory: true)
         try await deps.bootstrap()
-        let categories = try await deps.categories.all()
-        let category = try XCTUnwrap(categories.first { $0.kind == .expense && !$0.isSystem && $0.parentId == nil })
         let model = ApplePayAutomationViewModel(deps: deps, defaults: defaults)
-        for index in 0..<FreeTier.cardRules {
-            try CardRuleStore.setRule(CardRule(categoryId: category.id), for: "Card \(index)", defaults: defaults)
-        }
         CardRuleStore.recordSeen("New card", defaults: defaults)
         await model.load()
         let selected = try XCTUnwrap(model.accounts.first)
         model.selectAccount(selected.id, for: "New card")
-        XCTAssertFalse(model.showsPaywall)
         XCTAssertEqual(CardRuleStore.rule(for: "New card", defaults: defaults)?.accountId, selected.id)
         XCTAssertEqual(model.cards.first?.accountName, selected.name)
         model.useDefaultAccount(for: "New card")
@@ -406,16 +397,13 @@ final class ApplePayAutomationViewModelTests: XCTestCase {
         XCTAssertEqual(dollarTransactions.first?.money.amountMinor, 2000)
     }
 
-    func testReplacingAStalePresetDoesNotBypassTheCategoryLimit() async throws {
+    func testAFourthCardCanHaveItsOwnCategoryInPlaceOfAStaleOne() async throws {
         let defaults = try isolatedDefaults()
-        let previousPro = FreeTier.isPro
-        FreeTier.isPro = { false }
-        defer { FreeTier.isPro = previousPro }
         let deps = AppDependencies(inMemory: true)
         try await deps.bootstrap()
         let categories = try await deps.categories.all()
         let category = try XCTUnwrap(categories.first { $0.kind == .expense && !$0.isSystem && $0.parentId == nil })
-        for index in 0..<FreeTier.cardRules {
+        for index in 0..<3 {
             try CardRuleStore.setRule(CardRule(categoryId: category.id), for: "Card \(index)", defaults: defaults)
         }
         let stale = UUID()
@@ -423,8 +411,7 @@ final class ApplePayAutomationViewModelTests: XCTestCase {
         let model = ApplePayAutomationViewModel(deps: deps, defaults: defaults)
         await model.load()
         model.setCategory(category.id, subcategoryId: nil, for: "Stale card")
-        XCTAssertTrue(model.showsPaywall)
-        XCTAssertEqual(CardRuleStore.rule(for: "Stale card", defaults: defaults)?.categoryId, stale)
+        XCTAssertEqual(CardRuleStore.rule(for: "Stale card", defaults: defaults)?.categoryId, category.id)
     }
 
     private func account(workspace: UUID, name: String) -> Account {

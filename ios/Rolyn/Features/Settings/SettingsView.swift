@@ -4,10 +4,8 @@ struct SettingsView: View {
     let deps: AppDependencies
     var showsDoneButton: Bool = true
     @State private var settings = AppSettings.shared
-    @State private var store = RevenueCatManager.shared
     @State private var showsWhatsNew = false
-    @State private var showsCustomerCenter = false
-    @State private var copiedSupportID = false
+    @State private var showsCoffee = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -16,10 +14,6 @@ struct SettingsView: View {
                 AuraBackground()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 24) {
-                        if !store.hasPro {
-                            ProSettingsBanner()
-                        }
-
                         groupedSection(title: "Accounts & currency") {
                             mainCurrencyRow
                             groupedDivider
@@ -119,15 +113,12 @@ struct SettingsView: View {
                             }
                         }
 
-                        if store.hasPro {
-                            groupedSection(title: "Purchases") {
-                                Button { showsCustomerCenter = true } label: {
-                                    row(icon: "creditcard.fill",
-                                        title: store.hasSubscription ? "Manage subscription" : "Manage purchases",
-                                        tint: DS.Colors.Icon.green)
-                                }
-                                .buttonStyle(.dsRow)
+                        groupedSection(title: "Support Rolyn") {
+                            Button { showsCoffee = true } label: {
+                                row(icon: "cup.and.saucer.fill", title: "Buy me a coffee", tint: DS.Colors.Icon.orange)
                             }
+                            .buttonStyle(.dsRow)
+                            .accessibilityIdentifier("settings.coffee")
                         }
 
                         footer
@@ -141,7 +132,7 @@ struct SettingsView: View {
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $showsWhatsNew) { WhatsNewView() }
-            .sheet(isPresented: $showsCustomerCenter) { RolynCustomerCenterView() }
+            .sheet(isPresented: $showsCoffee) { CoffeeView() }
             .toolbar {
                 if showsDoneButton {
                     ToolbarItem(placement: .cancellationAction) {
@@ -583,19 +574,6 @@ struct SettingsView: View {
                 Link("Terms of Use", destination: URL(string: "https://rolyn.ostinos.com/terms.html")!)
             }
             .foregroundStyle(DS.Colors.textSecondary)
-            if let id = store.customerID {
-                Button {
-                    UIPasteboard.general.string = id
-                    copiedSupportID = true
-                } label: {
-                    Text(copiedSupportID ? "Support ID copied" : "Copy support ID")
-                        .foregroundStyle(DS.Colors.textTertiary)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("settings.copySupportID")
-            }
         }
         .font(DS.Font.system(size: 13))
         .frame(maxWidth: .infinity)

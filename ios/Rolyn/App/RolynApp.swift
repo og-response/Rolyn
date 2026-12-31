@@ -8,7 +8,7 @@ struct RolynApp: App {
     @State private var showsOnboarding = OnboardingGate.shouldShow()
     init() {
         LaunchMetrics.markProcessStart()
-        RevenueCatManager.shared.configure()
+        if NSClassFromString("XCTestCase") == nil { CoffeeStore.shared.listen() }
     }
 
     @ViewBuilder private var root: some View {

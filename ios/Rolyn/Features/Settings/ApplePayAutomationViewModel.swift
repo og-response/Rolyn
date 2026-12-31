@@ -52,7 +52,6 @@ final class ApplePayAutomationViewModel {
     private(set) var selectedCategoryId: UUID?
     private(set) var selectedSubcategoryId: UUID?
     var errorMessage: String?
-    var showsPaywall = false
     let supportsWalletNotifications: Bool
 
     @ObservationIgnored private let deps: AppDependencies
@@ -208,7 +207,7 @@ final class ApplePayAutomationViewModel {
             errorMessage = "Choose a category from this card's workspace."
             return
         }
-        updateRule(for: card, checksCategoryLimit: true) {
+        updateRule(for: card) {
             $0.categoryId = categoryId
             $0.subcategoryId = subcategoryId
         }
@@ -255,16 +254,9 @@ final class ApplePayAutomationViewModel {
         rule.subcategoryId = nil
     }
 
-    private func updateRule(for card: String, checksCategoryLimit: Bool = false, _ mutate: (inout CardRule) -> Void) {
-        let existing = rules[CardRuleStore.normalize(card)]
-        var rule = existing ?? CardRule()
+    private func updateRule(for card: String, _ mutate: (inout CardRule) -> Void) {
+        var rule = rules[CardRuleStore.normalize(card)] ?? CardRule()
         mutate(&rule)
-        let addsCategory = validCategory(for: existing) == nil && validCategory(for: rule) != nil
-        let categoryRules = rules.values.filter { validCategory(for: $0) != nil }.count
-        if checksCategoryLimit, addsCategory, !FreeTier.canAddCardRule(activeRules: categoryRules) {
-            showsPaywall = true
-            return
-        }
         do {
             try CardRuleStore.setRule(rule, for: card, defaults: defaults)
             rules = try CardRuleStore.allRulesThrowing(defaults: defaults)

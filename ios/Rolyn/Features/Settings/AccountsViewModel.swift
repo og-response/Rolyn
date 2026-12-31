@@ -86,13 +86,7 @@ final class AccountsViewModel {
         }
     }
 
-    var showsPaywall = false
-
     func startCreate() {
-        guard FreeTier.isPro() || accounts.count < FreeTier.accounts else {
-            showsPaywall = true
-            return
-        }
         editing = nil
         showForm = true
     }

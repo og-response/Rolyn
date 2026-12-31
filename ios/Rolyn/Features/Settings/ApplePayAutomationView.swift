@@ -10,7 +10,6 @@ struct ApplePayAutomationView: View {
     @State private var installation: Installation?
     @State private var showsManualSetup = false
     @State private var pendingPickerError: String?
-    @State private var pendingPaywall = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
 
@@ -50,7 +49,6 @@ struct ApplePayAutomationView: View {
                 model.errorMessage = message
             }, onHandoff: { model.markSetupStarted(for: item.method) })
         }
-        .sheet(isPresented: $model.showsPaywall) { ProPaywallView() }
         .alert("Payment setup", isPresented: Binding(
             get: { model.errorMessage != nil },
             set: { if !$0 { model.errorMessage = nil } }
@@ -518,16 +516,12 @@ struct ApplePayAutomationView: View {
 
     private func deferPickerResult() {
         pendingPickerError = model.errorMessage
-        pendingPaywall = model.showsPaywall
         model.errorMessage = nil
-        model.showsPaywall = false
     }
 
     private func showPickerResult() {
         model.errorMessage = pendingPickerError
-        model.showsPaywall = pendingPaywall
         pendingPickerError = nil
-        pendingPaywall = false
     }
 
     private func section(_ title: String, @ViewBuilder content: () -> some View) -> some View {

@@ -91,10 +91,6 @@ final class SubscriptionsViewModel {
 
     // MARK: - Mutations
 
-    var canAddRecurring: Bool {
-        FreeTier.isPro() || subscriptions.count + recurringCharges.count < FreeTier.recurringPayments
-    }
-
     func add(name: String, amount: Money, cadence: Subscription.Cadence, nextChargeDate: Date, logoData: Data?) async {
         let subscription = Subscription(
             name: name,

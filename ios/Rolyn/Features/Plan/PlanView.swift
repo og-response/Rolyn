@@ -10,7 +10,6 @@ struct PlanView: View {
     @State private var loan: LoanGlance?
     @State private var path: [Destination] = []
     @State private var showsPaymentForm = false
-    @State private var showsPaywall = false
     @State private var didFail = false
 
     enum Destination: Hashable {
@@ -53,7 +52,6 @@ struct PlanView: View {
         }
         .sheet(isPresented: $budgets.showForm) { budgetForm }
         .sheet(isPresented: $showsPaymentForm) { paymentForm }
-        .sheet(isPresented: $showsPaywall) { ProPaywallView() }
         .alert(
             "Something went wrong",
             isPresented: Binding(get: { errorText != nil }, set: { if !$0 { clearErrors() } })
@@ -246,7 +244,7 @@ struct PlanView: View {
 
     private func addPayment() {
         HapticsEngine.shared.keyTap()
-        if payments.canAddRecurring { showsPaymentForm = true } else { showsPaywall = true }
+        showsPaymentForm = true
     }
 
     private var errorText: String? { budgets.errorMessage ?? payments.errorMessage }

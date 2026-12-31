@@ -4,10 +4,8 @@ struct AddTransactionView: View {
     @State private(set) var viewModel: AddTransactionViewModel
     @State private var showScanner = false
     @State private var didConsumeScan = false
-    @State private var scanCharged = false
     @State private var isSaving = false
     @State private var saveErrorMessage: String?
-    @State private var showsPaywall = false
     @Environment(\.dismiss) private var dismiss
 
     private let onSave: ([Transaction]) async throws -> Void
@@ -82,7 +80,7 @@ struct AddTransactionView: View {
 
                     EntryAmount(viewModel: viewModel)
 
-                    EntryChips(viewModel: viewModel, onNeedsPro: { showsPaywall = true })
+                    EntryChips(viewModel: viewModel)
 
                     details
                         .frame(height: viewModel.kind == .transfer ? nil : EntryMetrics.categories, alignment: .top)
@@ -110,7 +108,6 @@ struct AddTransactionView: View {
             }
         }
         .sheet(isPresented: $viewModel.showDatePicker) { datePickerSheet }
-        .sheet(isPresented: $showsPaywall) { ProPaywallView() }
     }
 
     private var header: some View {
@@ -156,10 +153,6 @@ struct AddTransactionView: View {
     private func handleScanConfirm(_ result: ReceiptScanResult) {
         guard !isSaving else { return }
         didConsumeScan = true
-        if !scanCharged {
-            scanCharged = true
-            if !FreeTier.isPro() { FreeTier.consume(.scan) }
-        }
         switch result {
         case .single(let receipt):
             guard let transaction = viewModel.finishScanReview(receipt) else {

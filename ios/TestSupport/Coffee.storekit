@@ -1,0 +1,45 @@
+{
+  "identifier" : "C0FFEE01",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : false,
+      "internalID" : "C0FFEE11",
+      "localizations" : [
+        { "description" : "Buys the author an espresso", "displayName" : "Espresso", "locale" : "en_US" }
+      ],
+      "productID" : "com.ostinos.rolyn.coffee.espresso",
+      "referenceName" : "Espresso",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "3.99",
+      "familyShareable" : false,
+      "internalID" : "C0FFEE12",
+      "localizations" : [
+        { "description" : "Buys the author a cappuccino", "displayName" : "Cappuccino", "locale" : "en_US" }
+      ],
+      "productID" : "com.ostinos.rolyn.coffee.cappuccino",
+      "referenceName" : "Cappuccino",
+      "type" : "Consumable"
+    },
+    {
+      "displayPrice" : "7.99",
+      "familyShareable" : false,
+      "internalID" : "C0FFEE13",
+      "localizations" : [
+        { "description" : "Buys the author a coffee and a cake", "displayName" : "Coffee and cake", "locale" : "en_US" }
+      ],
+      "productID" : "com.ostinos.rolyn.coffee.cake",
+      "referenceName" : "Coffee and cake",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : {
+    "_locale" : "en_US",
+    "_storefront" : "USA"
+  },
+  "subscriptionGroups" : [],
+  "version" : { "major" : 3, "minor" : 0 }
+}

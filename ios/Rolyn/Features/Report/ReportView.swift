@@ -33,10 +33,6 @@ struct ReportView: View {
             }
         }
         .task { await viewModel.start() }
-        .sheet(isPresented: Binding(
-            get: { viewModel.showsPaywall },
-            set: { viewModel.showsPaywall = $0 }
-        )) { ProPaywallView() }
     }
 
     // MARK: - Chrome
