@@ -9,8 +9,7 @@ final class OlynChatModel {
             case user(String)
             case reply(String)
             case analysis(OlynAnalysis)
-            case claudeInsight(String)
-            case deviceInsight(String)
+            case insight(String, by: String)
             case chart(OlynChart)
             case saved(OlynExpenseReceipt)
         }
@@ -21,7 +20,14 @@ final class OlynChatModel {
     }
 
     enum AnswerRoute: Equatable {
-        case idle, local, waiting, claude, onDevice, checked, unavailable
+        case idle, local, waiting, ownModel, onDevice, unavailable
+    }
+
+    struct Engine {
+        var name: String
+        var ask: (String) async throws -> OlynReply
+        var failure: (any Error, OlynLanguage) -> String = { error, _ in String(describing: error) }
+        var reset: () -> Void = {}
     }
 
     static let inputLimit = 500
@@ -31,20 +37,15 @@ final class OlynChatModel {
     private(set) var messages: [Message] = []
     private(set) var busy = false
     private(set) var errorText: String?
-    private(set) var claudeEnabled: Bool
     private(set) var route: AnswerRoute = .idle
-    private(set) var claudeFailure: String?
+    private(set) var ownModelFailure: String?
     private(set) var language = OlynLanguage.preferred
-    private(set) var claudeRemaining: Int?
 
     private let scopeIdentity: () -> String
     private let loadContext: (OlynRequest.HistoryWindow?) async throws -> AssistantContext
     private let saveExpense: (OlynRequest.Expense, UUID, @MainActor () -> Bool) async throws -> OlynExpenseReceipt
-    private let askClaude: ((String) async throws -> OlynClaudeReply)?
-    private let resetClaude: () -> Void
-    private let askOnDevice: ((String) async throws -> OlynClaudeReply)?
-    private let resetOnDevice: () -> Void
-    private let quota: ClaudeQuota?
+    private var ownModel: Engine?
+    private let onDevice: Engine?
     @ObservationIgnored private var currentTask: Task<Void, Never>?
     @ObservationIgnored private var generation: UInt64 = 0
     @ObservationIgnored private var lastMetric: OlynRequest.PeriodMetric?
@@ -53,26 +54,15 @@ final class OlynChatModel {
         scopeIdentity: @escaping () -> String,
         loadContext: @escaping (OlynRequest.HistoryWindow?) async throws -> AssistantContext,
         saveExpense: @escaping (OlynRequest.Expense, UUID, @MainActor () -> Bool) async throws -> OlynExpenseReceipt,
-        askClaude: ((String) async throws -> OlynClaudeReply)? = nil,
-        resetClaude: @escaping () -> Void = {},
-        claudeEnabled: Bool = true,
-        askOnDevice: ((String) async throws -> OlynClaudeReply)? = nil,
-        resetOnDevice: @escaping () -> Void = {},
-        quota: ClaudeQuota? = nil
+        ownModel: Engine? = nil,
+        onDevice: Engine? = nil
     ) {
-        self.askOnDevice = askOnDevice
-        self.resetOnDevice = resetOnDevice
-        self.quota = quota
-        self.claudeRemaining = quota?.remaining()
+        self.ownModel = ownModel
+        self.onDevice = onDevice
         self.scopeIdentity = scopeIdentity
         self.loadContext = loadContext
         self.saveExpense = saveExpense
-        self.askClaude = askClaude
-        self.resetClaude = resetClaude
-        self.claudeEnabled = claudeEnabled && askClaude != nil
     }
-
-    var hasClaude: Bool { askClaude != nil }
 
     var canSend: Bool {
         (!busy || route == .waiting) && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && draft.count <= Self.inputLimit
@@ -89,7 +79,9 @@ final class OlynChatModel {
         }
     }
 
-    func send(claudeAllowed: Bool = true) {
+    var ownModelName: String? { ownModel?.name }
+
+    func send() {
         guard canSend else { return }
         if route == .waiting {
             generation &+= 1
@@ -100,7 +92,7 @@ final class OlynChatModel {
         let input = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         draft = ""
         errorText = nil
-        claudeFailure = nil
+        ownModelFailure = nil
         route = .local
         let interpreted = OlynRequest.interpret(input, fallback: language)
         let language = interpreted.language
@@ -115,34 +107,17 @@ final class OlynChatModel {
         if request.savesOperations {
             answerLocally(request, input: input, userMessage: userMessage, language: language)
         } else {
-            answerWithModels(engines(claudeAllowed: claudeAllowed), request: request, input: input, userMessage: userMessage, language: language)
+            let engines = [ownModel.map { ($0, AnswerRoute.ownModel) }, onDevice.map { ($0, AnswerRoute.onDevice) }].compactMap { $0 }
+            answerWithModels(engines, request: request, input: input, userMessage: userMessage, language: language)
         }
     }
 
-    private enum Engine { case claude, onDevice }
-
-    private func engines(claudeAllowed: Bool) -> [Engine] {
-        claudeRemaining = quota?.remaining()
-        var engines: [Engine] = []
-        if claudeAllowed, claudeEnabled, askClaude != nil, claudeRemaining != 0 { engines.append(.claude) }
-        if askOnDevice != nil { engines.append(.onDevice) }
-        return engines
-    }
-
-    var claudeLimitReached: Bool { claudeEnabled && claudeRemaining == 0 }
-
-    var remainingSuffix: String {
-        guard claudeEnabled, let claudeRemaining else { return "" }
-        return " · \(claudeRemaining)/\(ClaudeQuota.dailyLimit)"
-    }
-
     private func answerWithModels(
-        _ engines: [Engine], request: OlynRequest, input: String, userMessage: Message, language: OlynLanguage
+        _ engines: [(Engine, AnswerRoute)], request: OlynRequest, input: String, userMessage: Message, language: OlynLanguage
     ) {
-        guard let engine = engines.first,
-              let ask = engine == .claude ? askClaude : askOnDevice else {
+        guard let (engine, answered) = engines.first, answered == .ownModel || !request.hasExactReply else {
             answerLocally(request, input: input, userMessage: userMessage, language: language)
-            if claudeFailure != nil { route = .unavailable }
+            if ownModelFailure != nil { route = .unavailable }
             return
         }
         let scope = scopeIdentity()
@@ -153,29 +128,23 @@ final class OlynChatModel {
         currentTask = Task { [weak self] in
             guard let self else { return }
             do {
-                let reply = try await ask(input)
+                let reply = try await engine.ask(input)
                 guard token == generation else { return }
                 busy = false
                 currentTask = nil
                 guard scope == scopeIdentity(), !Task.isCancelled else { route = .idle; return }
-                let text: Message.Content = engine == .claude ? .claudeInsight(reply.text) : .deviceInsight(reply.text)
-                messages.append(.init(content: text, language: language))
+                if !reply.text.isEmpty {
+                    messages.append(.init(content: .insight(reply.text, by: engine.name), language: language))
+                }
                 messages += reply.charts.map { .init(content: .chart($0), language: language) }
                 messages += reply.receipts.map { .init(content: .saved($0), language: language) }
-                if engine == .claude {
-                    quota?.consume()
-                    claudeRemaining = quota?.remaining()
-                    claudeFailure = nil
-                    route = .claude
-                } else {
-                    route = .onDevice
-                }
+                route = answered
             } catch {
                 guard token == generation else { return }
                 busy = false
                 currentTask = nil
                 guard scope == scopeIdentity(), !(error is CancellationError) else { route = .idle; return }
-                if engine == .claude { claudeFailure = String(describing: error) }
+                if answered == .ownModel { ownModelFailure = engine.failure(error, language) }
                 answerWithModels(Array(engines.dropFirst()), request: request, input: input,
                                  userMessage: userMessage, language: language)
             }
@@ -260,11 +229,17 @@ final class OlynChatModel {
         }
     }
 
-    func setClaudeEnabled(_ enabled: Bool) {
-        let enabled = enabled && askClaude != nil
-        guard enabled != claudeEnabled else { return }
-        claudeEnabled = enabled
-        if !enabled, route == .waiting { currentTask?.cancel() }
+    func use(_ engine: Engine?) {
+        ownModel?.reset()
+        ownModel = engine
+        ownModelFailure = nil
+        guard !busy || route == .waiting else { return }
+        if route == .waiting {
+            generation &+= 1
+            currentTask?.cancel()
+            currentTask = nil
+            busy = false
+        }
         route = .idle
     }
 
@@ -276,8 +251,9 @@ final class OlynChatModel {
         route = .idle
         language = .preferred
         lastMetric = nil
-        resetClaude()
-        resetOnDevice()
+        ownModel?.reset()
+        onDevice?.reset()
+        ownModelFailure = nil
         messages.removeAll()
         draft = ""
         errorText = nil

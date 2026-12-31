@@ -14,25 +14,14 @@ final class FreeTierTests: XCTestCase {
     override func tearDown() async throws {
         defaults.removePersistentDomain(forName: "FreeTierTests")
         FreeTier.isPro = { RevenueCatManager.shared.hasPro }
-        FreeTier.hasSubscription = { RevenueCatManager.shared.hasSubscription }
     }
 
-    func testLifetimeUnlocksScansButNotVoice() {
-        FreeTier.isPro = { true }
-        FreeTier.hasSubscription = { false }
-        XCTAssertTrue(FreeTier.isUnlimited(.scan))
-        XCTAssertFalse(FreeTier.isUnlimited(.voice))
-        FreeTier.hasSubscription = { true }
-        XCTAssertTrue(FreeTier.isUnlimited(.voice))
-    }
-
-    func testScanAndVoiceAllowFiveUsesEach() {
+    func testScanAllowsFiveUses() {
         for _ in 0..<5 {
             XCTAssertTrue(FreeTier.canUse(.scan, defaults: defaults))
             FreeTier.consume(.scan, defaults: defaults)
         }
         XCTAssertFalse(FreeTier.canUse(.scan, defaults: defaults))
-        XCTAssertTrue(FreeTier.canUse(.voice, defaults: defaults))
     }
 
     func testOnlyPeriodsWithinThirtyDaysAreFree() {

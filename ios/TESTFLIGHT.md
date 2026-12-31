@@ -6,7 +6,7 @@ You need a paid Apple Developer account. CloudKit sharing also needs the product
 
 1. Set `APP_BUNDLE_ID` and `DEVELOPMENT_TEAM` in `ios/.env.local` and sign in to Xcode with that team.
 2. In App Store Connect, create the iOS app record with your bundle ID. Accept agreements and complete required beta app information, including contact details and a short test description.
-3. Enable the app's App Groups, iCloud/CloudKit container `iCloud.<APP_BUNDLE_ID>`, Push Notifications and App Attest capabilities in the Apple Developer account. Confirm `group.<APP_BUNDLE_ID>` exists and is assigned to the app and widget IDs. Refresh profiles after the capabilities are active. Ask uses production App Attest and requires a matching Anthropic app integration; see [ASK.md](ASK.md).
+3. Enable the app's App Groups, iCloud/CloudKit container `iCloud.<APP_BUNDLE_ID>` and Push Notifications capabilities in the Apple Developer account. Confirm `group.<APP_BUNDLE_ID>` exists and is assigned to the app and widget IDs. Refresh profiles after the capabilities are active.
 4. On the Mac, install Xcode with the iOS 27 SDK and run `ios/Tools/install-xcodegen.sh`. Add `REVENUECAT_API_KEY` to `ios/.env.local` (the App Store key, `appl_...`; without it purchases stay off). Git ignores this file; keep private keys and service credentials out of git.
 5. Complete the CloudKit development schema preparation and production deployment steps in [SHARING.md](SHARING.md). TestFlight runs against the production CloudKit environment.
 

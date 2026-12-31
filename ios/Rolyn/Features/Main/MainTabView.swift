@@ -123,7 +123,7 @@ struct MainTabView: View {
                 showsVoice: settings.voiceEntry,
                 zoom: entryZoom,
                 onScan: {
-                    guard FreeTier.isUnlimited(.scan) || FreeTier.canUse(.scan) else { showsPaywall = true; return }
+                    guard FreeTier.isPro() || FreeTier.canUse(.scan) else { showsPaywall = true; return }
                     PerformanceKit.prepareForTransactionEntry()
                     route = .scanReceipt
                 },

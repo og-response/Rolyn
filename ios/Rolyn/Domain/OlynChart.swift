@@ -1,6 +1,6 @@
 import Foundation
 
-/// A chart Rolyn draws in the chat. Claude only picks the kind; every value
+/// A chart Rolyn draws in the chat. The model only picks the kind; every value
 /// comes from the ledger, so the picture can never disagree with the data.
 struct OlynChart: Hashable, Sendable, Identifiable {
     enum Kind: String, CaseIterable, Sendable {

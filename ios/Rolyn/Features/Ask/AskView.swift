@@ -12,9 +12,10 @@ struct AskView: View {
     @State private var screenshot: PhotosPickerItem?
     @State private var settings = AppSettings.shared
     @State private var model: OlynChatModel?
-    @AppStorage(OlynClaudeConsent.automaticKey) private var claudeAutomatic = true
-    @AppStorage(OlynClaudeConsent.consentKey) private var claudeConsent = false
-    @State private var askingConsent = false
+    @State private var makeOwnModel: ((OlynConnection) -> OlynChatModel.Engine)?
+    @AppStorage(OlynConnectionStore.usesOwnKey) private var usesOwnKey = false
+    @State private var connection: OlynConnection?
+    @State private var choosingModel = false
     @FocusState private var composerFocused: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -43,6 +44,11 @@ struct AskView: View {
                             model.reset()
                         }
                             .disabled(model.busy || model.messages.isEmpty && model.draft.isEmpty)
+                        if OlynConnectionStore.isSupported {
+                            Button(language.text("Answer model", "Модель ответов", "Model odpowiedzi", "Модель відповідей"), systemImage: "cpu") {
+                                choosingModel = true
+                            }
+                        }
                     } label: {
                         Image(systemName: "ellipsis")
                             .frame(minWidth: 44, minHeight: 44)
@@ -55,9 +61,7 @@ struct AskView: View {
             guard model == nil else { return }
             _ = try? await deps.activeScope(settings: settings)
             guard !Task.isCancelled else { return }
-            var askClaude, askOnDevice: ((String) async throws -> OlynClaudeReply)?
-            var resetClaude: () -> Void = {}
-            var resetOnDevice: () -> Void = {}
+            var onDevice: OlynChatModel.Engine?
             if #available(iOS 27.0, *) {
                 let load: AssistantTools.Loader = { [deps, settings] history in
                     try await AssistantContext.load(deps: deps, settings: settings, history: history)
@@ -65,12 +69,19 @@ struct AskView: View {
                 let save: AssistantTools.Saver = { [deps, settings] operation in
                     try await deps.recordOlynExpense(operation, id: UUID(), settings: settings, stillInScope: { true })
                 }
-                let assistant = ClaudeAssistant(engine: .claude, save: save, loadContext: load)
-                let onDevice = ClaudeAssistant(engine: .onDevice, save: save, loadContext: load)
-                askClaude = { try await assistant.answer($0) }
-                resetClaude = { assistant.reset() }
-                if Self.useOnDevice { askOnDevice = { try await onDevice.answer($0) } }
-                resetOnDevice = { onDevice.reset() }
+                if Self.useOnDevice {
+                    let assistant = OlynAssistant(engine: .onDevice, save: save, loadContext: load)
+                    onDevice = .init(name: "Apple Intelligence", ask: { try await assistant.answer($0) }, reset: { assistant.reset() })
+                }
+                makeOwnModel = { connection in
+                    let assistant = OlynAssistant(engine: .connection(connection), save: save, loadContext: load)
+                    return .init(
+                        name: connection.name, ask: { try await assistant.answer($0) },
+                        failure: { OlynConnectionError(answering: $0, key: connection.key).text(connection.name, $1) },
+                        reset: { assistant.reset() }
+                    )
+                }
+                connection = OlynConnectionStore.current.connection()
             }
             model = OlynChatModel(
                 scopeIdentity: { scopeIdentity },
@@ -80,12 +91,8 @@ struct AskView: View {
                 saveExpense: { expense, id, stillInScope in
                     try await deps.recordOlynExpense(expense, id: id, settings: settings, stillInScope: stillInScope)
                 },
-                askClaude: askClaude,
-                resetClaude: resetClaude,
-                claudeEnabled: claudeAutomatic,
-                askOnDevice: askOnDevice,
-                resetOnDevice: resetOnDevice,
-                quota: ClaudeQuota()
+                ownModel: usesOwnKey ? connection.flatMap { makeOwnModel?($0) } : nil,
+                onDevice: onDevice
             )
             if listenOnOpen, let model { toggleVoice(model) }
         }
@@ -95,7 +102,11 @@ struct AskView: View {
             screenshot = nil
             readScreenshot(item, model)
         }
-        .onChange(of: claudeAutomatic) { _, value in model?.setClaudeEnabled(value) }
+        .onChange(of: usesOwnKey) { _, _ in useChosenModel() }
+        .onChange(of: connection) { _, _ in useChosenModel() }
+        .sheet(isPresented: $choosingModel, onDismiss: { connection = OlynConnectionStore.current.connection() }) {
+            OlynModelView(language: language)
+        }
         .alert(language.text("Download the speech model?", "Скачать модель речи?",
                              "Pobrać model mowy?", "Завантажити модель мовлення?"),
                isPresented: $offeringVoiceModel) {
@@ -110,28 +121,12 @@ struct AskView: View {
                 "Rolyn перетворює мовлення на текст на цьому пристрої. Модель (\(voice)) займає близько 33 МБ і завантажується один раз із GitHub."
             ))
         }
-        .alert(language.text("Answer with Claude?", "Отвечать с помощью Claude?",
-                             "Odpowiadać z pomocą Claude?", "Відповідати за допомогою Claude?"),
-               isPresented: $askingConsent) {
-            Button(language.text("Allow", "Разрешить", "Zezwól", "Дозволити")) {
-                claudeConsent = true
-                if let model { model.send() }
-            }
-            Button(language.text("On device only", "Только на устройстве", "Tylko na urządzeniu", "Лише на пристрої"), role: .cancel) {
-                claudeAutomatic = false
-                claudeConsent = true
-                if let model { model.setClaudeEnabled(false); model.send() }
-            }
-        } message: {
-            Text(language.text(
-                "Your question and the Rolyn figures it needs (balances, spending, budgets, subscriptions, loan) are sent to Claude by Anthropic to write the answer. If the answer needs single operations, their date, amount, category, subcategory, merchant and comment are sent too. Anthropic does not use them to train models. You can switch to on-device answers under the chat at any time.",
-                "Твой вопрос и нужные для ответа цифры Rolyn (балансы, траты, бюджеты, подписки, кредит) отправляются в Claude от Anthropic. Если для ответа нужны отдельные операции, отправляются и их дата, сумма, категория, подкатегория, магазин и комментарий. Anthropic не обучает на них модели. Под чатом можно в любой момент переключиться на ответы на устройстве.",
-                "Twoje pytanie i potrzebne dane Rolyn (salda, wydatki, budżety, subskrypcje, kredyt) są wysyłane do Claude firmy Anthropic. Jeśli odpowiedź wymaga pojedynczych operacji, wysyłane są też ich data, kwota, kategoria, podkategoria, sklep i komentarz. Anthropic nie trenuje na nich modeli. Pod czatem możesz w każdej chwili przełączyć się na odpowiedzi na urządzeniu.",
-                "Твоє запитання й потрібні цифри Rolyn (баланси, витрати, бюджети, підписки, кредит) надсилаються до Claude від Anthropic. Якщо для відповіді потрібні окремі операції, надсилаються також їхні дата, сума, категорія, підкатегорія, магазин і коментар. Anthropic не навчає на них моделі. Під чатом можна будь-коли перейти на відповіді на пристрої."
-            ))
-        }
         .onChange(of: scopeIdentity) { _, _ in model?.reset() }
         .onDisappear { model?.reset() }
+    }
+
+    private func useChosenModel() {
+        model?.use(usesOwnKey ? connection.flatMap { makeOwnModel?($0) } : nil)
     }
 
     private func toggleVoice(_ model: OlynChatModel) {
@@ -150,7 +145,7 @@ struct AskView: View {
                     try? FileManager.default.removeItem(at: url)
                     guard !text.isEmpty else { return }
                     model.draft = text
-                    if transcript.engine != .tinyASR { submit(model, claudeAllowed: FreeTier.isUnlimited(.voice)) }
+                    if transcript.engine != .tinyASR { model.send() }
                 } catch {
                     voiceError = model.language.text("Could not recognize speech. Try again.", "Не удалось распознать речь. Попробуй ещё раз.",
                                                      "Nie udało się rozpoznać mowy. Spróbuj ponownie.", "Не вдалося розпізнати мову. Спробуй ще раз.")
@@ -193,19 +188,11 @@ struct AskView: View {
             do {
                 guard let data = try await item.loadTransferable(type: Data.self) else { throw VisionReceiptScanner.Failure.noText }
                 model.draft = try await OlynScreenshot.read(data)
-                submit(model)
+                model.send()
             } catch {
                 voiceError = model.language.text("Could not read text on this image.", "Не удалось прочитать текст на картинке.",
                                                  "Nie udało się odczytać tekstu z obrazu.", "Не вдалося прочитати текст на зображенні.")
             }
-        }
-    }
-
-    private func submit(_ model: OlynChatModel, claudeAllowed: Bool = true) {
-        if claudeAllowed, model.claudeEnabled, !claudeConsent, model.pendingExpense == nil {
-            askingConsent = true
-        } else {
-            model.send(claudeAllowed: claudeAllowed)
         }
     }
 
@@ -219,8 +206,7 @@ struct AskView: View {
                         case let .user(text): userMessage(text, language: message.language)
                         case let .reply(text): responseText(text)
                         case let .analysis(analysis): OlynAnalysisCard(analysis: analysis)
-                        case let .claudeInsight(text): responseText(text, by: "Claude")
-                        case let .deviceInsight(text): responseText(text, by: "Apple Intelligence")
+                        case let .insight(text, author): responseText(text, by: author)
                         case let .chart(chart): OlynChartCard(chart: chart)
                         case let .saved(receipt): expenseCard(receipt, language: message.language)
                         }
@@ -271,13 +257,13 @@ struct AskView: View {
                 starter(model.language.analysisExample, icon: "chart.bar.xaxis", identifier: "olyn.starter.analysis") {
                     composerFocused = false
                     model.draft = model.language.analysisExample
-                    submit(model)
+                    model.send()
                 }
                 Divider()
                 starter(balance, icon: "wallet.bifold", identifier: "olyn.starter.balance") {
                     composerFocused = false
                     model.draft = balance
-                    submit(model)
+                    model.send()
                 }
                 Divider()
                 starter(expense, icon: "plus.circle", identifier: "olyn.starter.expense") {
@@ -337,7 +323,7 @@ struct AskView: View {
     private static var useOnDevice: Bool {
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("--ui-testing"), !UserDefaults.standard.bool(forKey: "olynOnDeviceInTests") { return false }
-        return ClaudeAssistant.onDeviceAvailable
+        return OlynAssistant.onDeviceAvailable
     }
 
     static func formatted(_ text: String) -> AttributedString {
@@ -463,43 +449,38 @@ struct AskView: View {
 
     private func answerMode(_ model: OlynChatModel) -> some View {
         let language = model.language
+        let own = model.ownModelName
+        let device = language.text("On-device AI", "ИИ на устройстве", "AI na urządzeniu", "ШІ на пристрої")
         let status: (String, String) = switch model.route {
-        case _ where model.route != .waiting && model.claudeLimitReached:
-            (language.text("Claude limit for today · On-device AI", "Лимит Claude на сегодня · ИИ на устройстве",
-                           "Limit Claude na dziś · AI na urządzeniu", "Ліміт Claude на сьогодні · ШІ на пристрої"), "hourglass")
-        case .idle where model.claudeEnabled:
-            (language.text("Claude · Auto", "Claude · Авто", "Claude · Auto", "Claude · Авто") + model.remainingSuffix, "bolt")
         case .waiting:
             (language.text("Thinking…", "Думаю…", "Myślę…", "Думаю…"), "ellipsis")
-        case .claude:
-            (language.text("With Claude", "С участием Claude", "Z pomocą Claude", "За участю Claude") + model.remainingSuffix, "checkmark.circle")
-        case .onDevice:
-            (language.text("On-device AI", "ИИ на устройстве", "AI na urządzeniu", "ШІ на пристрої"), "cpu")
-        case .checked:
-            (language.text("Claude · No extra insight", "Claude · Без дополнений", "Claude · Bez dodatkowych wniosków", "Claude · Без доповнень"), "checkmark.circle")
+        case .onDevice where model.ownModelFailure != nil:
+            (Self.unavailable(own ?? "", language) + " · " + device, "exclamationmark.circle")
         case .unavailable:
-            (language.text("Claude unavailable · Rolyn reply", "Claude недоступен · Ответ Rolyn",
-                           "Claude niedostępny · Odpowiedź Rolyn", "Claude недоступний · Відповідь Rolyn"), "exclamationmark.circle")
-        case .idle, .local:
-            (language.text("On device", "На устройстве", "Na urządzeniu", "На пристрої"), "iphone")
+            (Self.unavailable(own ?? "", language) + " · "
+                + language.text("Rolyn reply", "Ответ Rolyn", "Odpowiedź Rolyn", "Відповідь Rolyn"), "exclamationmark.circle")
+        case .onDevice:
+            (device, "cpu")
+        case .idle, .local, .ownModel:
+            if let own, model.route != .local {
+                (own + " · " + language.text("your key", "твой ключ", "Twój klucz", "твій ключ"), "key")
+            } else {
+                (language.text("On device", "На устройстве", "Na urządzeniu", "На пристрої"), "iphone")
+            }
         }
         return Menu {
-            Section {
-                Picker(language.text("Answer mode", "Режим ответа", "Tryb odpowiedzi", "Режим відповіді"), selection: $claudeAutomatic) {
-                    Text(language.text("Claude automatically", "Claude автоматически",
-                                       "Claude automatycznie", "Claude автоматично")).tag(true)
+            if let connection {
+                Picker(language.text("Answer mode", "Режим ответа", "Tryb odpowiedzi", "Режим відповіді"), selection: $usesOwnKey) {
                     Text(language.text("On device only", "Только на устройстве",
                                        "Tylko na urządzeniu", "Лише на пристрої")).tag(false)
+                    Text(connection.name + " · " + connection.model).tag(true)
                 }
-            } footer: {
-                Text(language.text(
-                    "Claude reads your question and the Rolyn figures it needs. Expenses you type are saved by Rolyn on device.",
-                    "Claude читает твой вопрос и нужные цифры Rolyn. Расходы, которые ты вводишь, Rolyn сохраняет на устройстве.",
-                    "Claude czyta pytanie i potrzebne dane Rolyn. Wpisane wydatki Rolyn zapisuje na urządzeniu.",
-                    "Claude читає запитання й потрібні цифри Rolyn. Витрати, які ти вводиш, Rolyn зберігає на пристрої."
-                ))
             }
-            if model.route != .claude, let failure = model.claudeFailure {
+            Button(connection == nil
+                   ? language.text("Connect your own key…", "Подключить свой ключ…", "Podłącz własny klucz…", "Підключити свій ключ…")
+                   : language.text("Model and key…", "Модель и ключ…", "Model i klucz…", "Модель і ключ…"),
+                   systemImage: "key") { choosingModel = true }
+            if let failure = model.ownModelFailure {
                 Section(language.text("Error", "Ошибка", "Błąd", "Помилка")) {
                     Button(failure) { UIPasteboard.general.string = failure }
                 }
@@ -522,6 +503,10 @@ struct AskView: View {
             .contentShape(Rectangle())
         }
         .accessibilityIdentifier("olyn.answer-mode")
+    }
+
+    private static func unavailable(_ name: String, _ language: OlynLanguage) -> String {
+        language.text("\(name) unavailable", "\(name) недоступен", "\(name) niedostępny", "\(name) недоступний")
     }
 
     private func composer(_ model: OlynChatModel) -> some View {
@@ -593,7 +578,7 @@ struct AskView: View {
                 } else {
                 Button {
                     composerFocused = false
-                    submit(model)
+                    model.send()
                 } label: {
                     Image(systemName: "arrow.up")
                         .font(.headline)
@@ -618,7 +603,7 @@ struct AskView: View {
                     .strokeBorder(composerFocused ? DS.Colors.accent : DS.Colors.hairline, lineWidth: 1)
                     .allowsHitTesting(false)
             }
-            if model.hasClaude { answerMode(model) }
+            if OlynConnectionStore.isSupported { answerMode(model) }
         }
         .frame(maxWidth: 560)
         .frame(maxWidth: .infinity)

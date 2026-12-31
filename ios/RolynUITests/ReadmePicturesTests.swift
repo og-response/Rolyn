@@ -36,13 +36,11 @@ final class ReadmePicturesTests: XCTestCase {
     private func askOlyn(_ look: String) {
         let app = launch(look, ["-settings.homeShortcuts", "(ask)"])
         tap(app.buttons["Olyn AI"])
-        let onDevice = app.buttons["On device only"]
         let field = app.descendants(matching: .any)["olyn.input"].firstMatch
         for question in ["12 coffee with Anna", "Analyse my spending this month"] {
             tap(field)
             field.typeText(question)
             tap(app.buttons["olyn.send"])
-            if onDevice.waitForExistence(timeout: 3) { onDevice.tap() }
             sleep(2)
         }
         snap(app, "\(look)-olyn")

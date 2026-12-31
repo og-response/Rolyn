@@ -481,7 +481,7 @@ final class AppDependencies {
         ApplePayAutomationStatus.erase()
         LastWalletNotification.erase()
         UserDefaults.standard.removeObject(forKey: "voiceAIConsentGiven")
-        OlynClaudeConsent.clear()
+        OlynConnectionStore.current.remove()
         edits.forget()
         exchangeRates = .empty
         await rateStore.erase()

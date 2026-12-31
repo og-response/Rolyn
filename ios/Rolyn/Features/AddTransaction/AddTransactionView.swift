@@ -158,7 +158,7 @@ struct AddTransactionView: View {
         didConsumeScan = true
         if !scanCharged {
             scanCharged = true
-            if !FreeTier.isUnlimited(.scan) { FreeTier.consume(.scan) }
+            if !FreeTier.isPro() { FreeTier.consume(.scan) }
         }
         switch result {
         case .single(let receipt):

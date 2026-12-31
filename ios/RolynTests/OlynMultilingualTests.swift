@@ -97,7 +97,7 @@ final class OlynMultilingualTests: XCTestCase {
         XCTAssertTrue(reply.contains(Formatters.money(minor: 18_900, currency: .pln)))
     }
 
-    func testLocalizedHelpAndRefusalNeverReadTheLedgerOrClaude() {
+    func testLocalizedHelpAndRefusalNeverReadTheLedgerOrAskAModel() {
         let model = OlynChatModel(scopeIdentity: { "demo" }, loadContext: { _ in
             XCTFail("Unexpected ledger read"); throw CancellationError()
         }, saveExpense: { _, _, _ in XCTFail("Unexpected write"); throw CancellationError() })

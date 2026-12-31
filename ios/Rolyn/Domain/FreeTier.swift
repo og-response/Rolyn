@@ -3,7 +3,7 @@ import Security
 
 enum FreeTier {
     enum Feature: String {
-        case scan, voice
+        case scan
     }
 
     static let uses = 5
@@ -13,11 +13,6 @@ enum FreeTier {
     static let cardRules = 3
 
     @MainActor static var isPro: () -> Bool = { RevenueCatManager.shared.hasPro }
-    @MainActor static var hasSubscription: () -> Bool = { RevenueCatManager.shared.hasSubscription }
-
-    @MainActor static func isUnlimited(_ feature: Feature) -> Bool {
-        feature == .voice ? hasSubscription() : isPro()
-    }
 
     static func canUse(_ feature: Feature, defaults: UserDefaults = .standard) -> Bool {
         used(feature, defaults: defaults) < uses

@@ -69,7 +69,7 @@ struct BankNotificationsView: View {
                         }
                         .accessibilityElement(children: .combine)
                         .accessibilityIdentifier("bankNotifications.readiness")
-                        helpText("Rolyn reads notifications only from the bank app you choose. Apple Intelligence reads the text on this device; it is never sent to Rolyn or Claude. Rolyn keeps only the payments it finds.")
+                        helpText("Rolyn reads notifications only from the bank app you choose. Apple Intelligence reads the text on this device; it is never sent to Rolyn or anyone else. Rolyn keeps only the payments it finds.")
                     }
                     section("Set up") {
                         step(1, "Add Rolyn Bank", "Tap the button below, choose Shortcuts, then tap Add Shortcut. If Shortcuts asks to replace Rolyn Bank, tap Replace.")
