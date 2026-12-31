@@ -179,7 +179,8 @@ final class FinanceJourneyTests: XCTestCase {
     func testOnboardingCreatesStartingBalance() {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["--ui-testing", "--reset-onboarding", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["--ui-testing", "--reset-onboarding", "-onboarding.step", "intro",
+                               "-settings.mainCurrency", "USD", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         tap(app.buttons["Skip"])
         XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 8))
