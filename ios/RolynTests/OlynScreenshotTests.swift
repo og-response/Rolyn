@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class OlynScreenshotTests: XCTestCase {
     private var sample: String {
-        ProcessInfo.processInfo.environment["OLYN_SCREENSHOT_SAMPLE"] ?? "/private/tmp/claude-501/shot/notification.png"
+        ProcessInfo.processInfo.environment["OLYN_SCREENSHOT_SAMPLE"] ?? ""
     }
 
     func testMessageKeepsLinesWithinTheInputLimit() {

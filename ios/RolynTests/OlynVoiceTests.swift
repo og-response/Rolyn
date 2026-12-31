@@ -4,8 +4,8 @@ import XCTest
 @MainActor
 final class OlynVoiceTests: XCTestCase {
     func testPolishSpeechBecomesTextOnDevice() async throws {
-        let path = ProcessInfo.processInfo.environment["OLYN_VOICE_SAMPLE"] ?? "/private/tmp/claude-501/voicetest/phrase.aiff"
-        try XCTSkipUnless(FileManager.default.fileExists(atPath: path), "No voice sample")
+        let path = ProcessInfo.processInfo.environment["OLYN_VOICE_SAMPLE"] ?? ""
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: path), "Set OLYN_VOICE_SAMPLE to a recording in Polish")
         #if targetEnvironment(simulator)
         throw XCTSkip("The Simulator has no offline speech models")
         #endif
