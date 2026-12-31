@@ -59,7 +59,10 @@ struct SubscriptionsView: View {
                 Task { await viewModel.add(name: name, amount: money, cadence: cadence, nextChargeDate: date, logoData: logoData) }
             }
         }
-        .task(id: deps.dataRevision) { await viewModel.loadRecurringCharges() }
+        .task(id: deps.dataRevision) {
+            _ = try? await deps.bootstrap()
+            await viewModel.loadRecurringCharges()
+        }
         .alert("Subscriptions", isPresented: Binding(get: { viewModel.errorMessage != nil }, set: { if !$0 { viewModel.errorMessage = nil } })) {
             Button("OK", role: .cancel) { viewModel.errorMessage = nil }
         } message: { Text(viewModel.errorMessage ?? "") }
