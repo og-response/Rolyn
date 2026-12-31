@@ -22,9 +22,21 @@ enum OlynExpenseError: LocalizedError {
         case .scopeChanged: "The active workspace or account changed. Check the selection and try again."
         }
     }
+
+    var isMissingCurrency: Bool {
+        switch self {
+        case .noAccount, .selectedAccountCurrency: true
+        case .chooseAccount, .scopeChanged: false
+        }
+    }
 }
 
 extension AppDependencies {
+    @MainActor
+    func expenseCurrency(settings: AppSettings, destination: WalletRoutingDestination?) async -> Currency? {
+        try? await expenseScope(settings: settings, destination: destination).anchorAccount?.currency
+    }
+
     @MainActor
     func recordOlynExpense(
         _ expense: OlynRequest.Expense, id: UUID, settings: AppSettings,
@@ -56,7 +68,7 @@ extension AppDependencies {
         let choices = try await categories.all(workspaceId: scope.workspace.id)
         let category: Category?
         if expense.isIncome {
-            category = Self.incomeCategory(for: expense.title, in: choices)
+            category = Self.incomeCategory(for: expense.title, isSalary: expense.isSalary, in: choices)
         } else if categorizesMerchant, let known = await merchantCategory(
             for: expense, money: money, account: account, accounts: scope.accounts, categories: choices
         ) {
@@ -128,12 +140,12 @@ extension AppDependencies {
         return choices.first { $0.id == leaf }
     }
 
-    private static func incomeCategory(for title: String, in choices: [Category]) -> Category? {
+    private static func incomeCategory(for title: String, isSalary: Bool, in choices: [Category]) -> Category? {
         let incomes = choices.filter { !$0.isSystem && $0.kind == .income }
         let name = title.lowercased()
         if let exact = incomes.first(where: { $0.name.lowercased() == name }) { return exact }
         let salary = ["зп", "з/п", "зарплата", "salary", "wypłata", "pensja", "wynagrodzenie", "зарплатня", "paycheck"]
-        if salary.contains(where: name.contains) {
+        if isSalary || salary.contains(where: name.contains) {
             return incomes.first { $0.key.contains("salary") || ["salary", "зарплата", "wynagrodzenie", "pensja"].contains($0.name.lowercased()) }
         }
         return nil

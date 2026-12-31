@@ -24,14 +24,7 @@ struct LogBankNotificationIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let deps = AppDependencies.shared
         let settings = AppSettings.shared
-        let reader = BankNotificationReader(
-            extract: BankNotificationReader.onDevice,
-            save: { expense in
-                try await BankCapture.live(source: .bank, settings: settings).save(expense) {
-                    try await deps.recordOlynExpense($0, id: UUID(), settings: settings, destination: WalletRoutingStore.load(),
-                                                     categorizesMerchant: true, stillInScope: { true })
-                }
-            })
+        let reader = BankNotificationReader.live(source: .bank, deps: deps, settings: settings)
         let text = BankNotificationReader.text(title: notificationTitle, subtitle: notificationSubtitle, body: notificationBody)
         return .result(dialog: IntentDialog(stringLiteral: try await reader.record(text)))
     }
@@ -85,6 +78,21 @@ struct BankNotificationReader {
 
     let extract: (String) async throws -> [BankNotificationOperation]
     let save: (OlynRequest.Expense) async throws -> OlynExpenseReceipt
+    var accountCurrency: () async -> Currency? = { nil }
+
+    static func live(source: ApplePayCaptureSource, deps: AppDependencies, settings: AppSettings) -> Self {
+        let capture = BankCapture.live(source: source, settings: settings, message: BankCapture.Message())
+        return Self(
+            extract: onDevice,
+            save: { expense in
+                try await capture.save(expense) {
+                    try await deps.recordOlynExpense($0, id: UUID(), settings: settings, destination: WalletRoutingStore.load(),
+                                                     categorizesMerchant: true, stillInScope: { true })
+                }
+            },
+            accountCurrency: { await deps.expenseCurrency(settings: settings, destination: WalletRoutingStore.load()) }
+        )
+    }
 
     static func text(title: String, subtitle: String, body: String) -> String {
         [title, subtitle, body]
@@ -127,31 +135,85 @@ struct BankNotificationReader {
 
     func record(_ message: String) async throws -> String {
         guard !message.isEmpty else { throw Failure.empty }
-        let text = BankBalance.removed(from: message)
-        guard !Self.isNotYetAPayment(text) else { return "Not a payment yet. Nothing saved." }
+        let whole = BankBalance.removed(from: message)
+        guard !Self.isNotYetAPayment(whole) else { return "Not a payment yet. Nothing saved." }
+        let text = BankMessageWords.withoutNextCharge(whole)
         let operations = try await extract(text).filter(\.isOperation)
         guard !operations.isEmpty else { return "Not a payment. Nothing saved." }
-        var written = BankAmount.written(in: text)
+        let payments = Self.payments(operations, in: text)
+        guard !payments.isEmpty else { return "No amount with a currency in this message. Nothing saved." }
+        let currency = await accountCurrency()
         var replies: [String] = []
+        var failures: [Error] = []
+        for payment in payments {
+            do {
+                replies.append(try await reply(saving: payment, in: currency))
+            } catch {
+                failures.append(error)
+                replies.append("Not saved: \(Self.line(payment.moneys[0], payment.title)). \(error.localizedDescription)")
+            }
+        }
+        if failures.count == payments.count { throw failures[0] }
+        return replies.joined(separator: "\n")
+    }
+
+    @MainActor
+    private struct Payment {
+        var moneys: [Money]
+        var merchant: String
+        let isIncome: Bool
+        let isSalary: Bool
+
+        var title: String { merchant.isEmpty ? BankCapture.unnamedTitle : String(merchant.prefix(64)) }
+
+        func isAlso(_ money: Money, at other: String, isIncome: Bool, in text: String) -> Bool {
+            let words = MerchantWords.significant(in: merchant), otherWords = MerchantWords.significant(in: other)
+            let isSamePlace = !words.isDisjoint(with: otherWords)
+            if moneys.contains(money) { return isIncome == self.isIncome && (isSamePlace || words.isEmpty || otherWords.isEmpty) }
+            guard moneys.count == 1, moneys[0].currency != money.currency else { return false }
+            return BankMessageWords.mentionsConversion(text) || (isSamePlace && !BankMessageWords.mentionsFee(text))
+        }
+    }
+
+    private static func payments(_ operations: [BankNotificationOperation], in text: String) -> [Payment] {
+        var written = BankAmount.written(in: text)
+        let isOnlyAmount = written.count == 1
+        var payments: [Payment] = []
         for operation in operations {
             guard let amount = BankAmount.take(operation.amount, from: &written) else { continue }
             let merchant = operation.merchant.trimmingCharacters(in: .whitespacesAndNewlines)
-            let expense = OlynRequest.Expense(
-                money: amount.money,
-                title: merchant.isEmpty ? BankCapture.unnamedTitle : String(merchant.prefix(64)),
-                isIncome: operation.isIncome || amount.isLabelledIncome
-            )
-            do {
-                replies.append(try await reply(saving: expense))
-            } catch {
-                guard !replies.isEmpty else { throw error }
-                replies.append("Not saved: \(Self.line(expense.money, expense.title)). \(error.localizedDescription)")
+            let isIncome = amount.isIncome ?? operation.isIncome
+            if let index = payments.firstIndex(where: { $0.isAlso(amount.money, at: merchant, isIncome: isIncome, in: text) }) {
+                if !payments[index].moneys.contains(amount.money) { payments[index].moneys.append(amount.money) }
+                if payments[index].merchant.isEmpty { payments[index].merchant = merchant }
+                continue
             }
+            let payment = Payment(
+                moneys: [amount.money] + (amount.converted.map { [$0] } ?? []),
+                merchant: merchant,
+                isIncome: isIncome,
+                isSalary: isIncome && BankMessageWords.mentionsSalary(isOnlyAmount ? text : amount.sentence)
+            )
+            let repeats = BankAmount.takeRepeats(of: amount, at: merchant, from: &written)
+            payments += Array(repeating: payment, count: 1 + repeats)
         }
-        return replies.isEmpty ? "No amount with a currency in this message. Nothing saved." : replies.joined(separator: "\n")
+        return payments
     }
 
-    private func reply(saving expense: OlynRequest.Expense) async throws -> String {
+    private func reply(saving payment: Payment, in currency: Currency?) async throws -> String {
+        let moneys = payment.moneys.filter { $0.currency == currency } + payment.moneys.filter { $0.currency != currency }
+        for money in moneys.dropLast() {
+            do {
+                return try await reply(saving: payment, as: money)
+            } catch let error as OlynExpenseError where error.isMissingCurrency {
+                continue
+            }
+        }
+        return try await reply(saving: payment, as: moneys[moneys.count - 1])
+    }
+
+    private func reply(saving payment: Payment, as money: Money) async throws -> String {
+        let expense = OlynRequest.Expense(money: money, title: payment.title, isIncome: payment.isIncome, isSalary: payment.isSalary)
         do {
             let receipt = try await save(expense)
             return "Saved \(Self.line(receipt.money, receipt.title))"
@@ -166,15 +228,9 @@ struct BankNotificationReader {
         "\(NSDecimalNumber(decimal: money.decimalValue).stringValue) \(money.currency.code) · \(title)"
     }
 
-    private static let pending = try! NSRegularExpression(
-        pattern: #"(?<!\p{L})(?:potwierd[źz]|autoryzuj|zaakceptuj|confirm|approve|подтверди(?:те)?|підтверд[иь](?:те)?|код)(?!\p{L})"#
-            + #"|odrzucon|declined|rejected|отклон|відхилен|do potwierdzenia|do autoryzacji|kod (?:blik|sms|autoryzacyjny)"#
-            + #"|(?:verification|security|one[- ]time|your) (?:pass)?code"#
-            + #"|(?<!\p{L})(?:jutro|tomorrow|завтра|pobierzemy)(?!\p{L})|zostanie (?:pobran|obci[ąa][żz]on|[śs]ci[ąa]gni|potr[ąa]con)|will be (?:charged|debited|taken)"#,
-        options: [.caseInsensitive]
-    )
-
     static func isNotYetAPayment(_ text: String) -> Bool {
-        pending.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+        if BankMessageWords.asksToConfirm(text) { return true }
+        let written = BankAmount.written(in: text)
+        return !written.isEmpty && written.allSatisfy { BankMessageWords.isNotDone($0.sentence) }
     }
 }

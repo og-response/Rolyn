@@ -384,6 +384,28 @@ final class OlynChatTests: XCTestCase {
         XCTAssertEqual(saved?.money, Money(validating: Decimal(string: "8000.25")!, currency: main.currency))
     }
 
+    func testASalaryFromABankMessageTakesTheSalaryCategory() async throws {
+        let deps = AppDependencies(inMemory: true)
+        let settings = AppSettings.shared
+        let oldWorkspace = settings.selectedWorkspaceId
+        let oldAll = settings.homeShowsAllAccounts
+        defer { settings.selectedWorkspaceId = oldWorkspace; settings.homeShowsAllAccounts = oldAll }
+        settings.selectedWorkspaceId = Workspace.defaultId
+        settings.homeShowsAllAccounts = true
+        let scope = try await deps.activeScope(settings: settings)
+        let main = try XCTUnwrap(scope.anchorAccount)
+        let money = Money(amountMinor: 634_000, currency: main.currency)
+
+        let salary = try await deps.recordOlynExpense(.init(money: money, title: "Luna", isIncome: true, isSalary: true),
+                                                      id: UUID(), settings: settings, stillInScope: { true })
+        let other = try await deps.recordOlynExpense(.init(money: money, title: "Luna", isIncome: true),
+                                                     id: UUID(), settings: settings, stillInScope: { true })
+        XCTAssertEqual(salary.categoryName, "Salary")
+        XCTAssertNil(other.categoryName)
+        let currency = await deps.expenseCurrency(settings: settings, destination: nil)
+        XCTAssertEqual(currency, main.currency)
+    }
+
     func testBankExpenseTakesTheCategoryOfAKnownMerchantOnlyWhenAsked() async throws {
         let deps = AppDependencies(inMemory: true)
         let settings = AppSettings.shared

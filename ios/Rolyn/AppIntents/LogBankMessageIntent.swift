@@ -66,7 +66,7 @@ struct BankMessageRecorder {
             try await AssistantContext.load(deps: deps, settings: settings, history: history)
         }
         return Self(
-            onDevice: OlynAssistant.onDeviceAvailable ? BankNotificationReader(extract: BankNotificationReader.onDevice, save: save) : nil,
+            onDevice: OlynAssistant.onDeviceAvailable ? BankNotificationReader.live(source: .bankMessage, deps: deps, settings: settings) : nil,
             ownModel: OlynConnectionStore.current.active().map {
                 OlynAssistant(engine: .connection($0), save: save, loadContext: load)
             }

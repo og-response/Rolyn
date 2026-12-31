@@ -40,6 +40,14 @@ final class BankMessageIntentTests: XCTestCase {
             ("Potwierdzenie platnosci BLIK: 67,00 PLN, odbiorca KINO MURANOW.", [6700], false),
             ("Platnosc karta 12,30 PLN w COSTA COFFEE. Platnosc karta 58,90 PLN w ROSSMANN.", [1230, 5890], false),
             ("Wplyw na konto: 2 500,00 PLN od JAN KOWALSKI. Tytul: zwrot. Saldo 3 100,00 PLN", [250_000], true),
+            ("Transakcja karta 25,00 USD w BOOK HOUSE. Kwota po przewalutowaniu 98,40 PLN.", [2500], false),
+            ("Zwrot pozyczki 200,00 PLN do ANNA NOWAK zrealizowany.", [20_000], false),
+            ("Zaplacono 320,00 PLN w STREAMIO. Kolejna rata zostanie pobrana 5 lutego.", [32_000], false),
+            ("Platnosc 14:32 120,00 PLN w KSIEGARNIA LUNA.", [12_000], false),
+            ("Karta *1234: -24,50 PLN, KSIEGARNIA LUNA", [2450], false),
+            ("Purchase of US$23.75 at GREEN GROCER on card 9876.", [2375], false),
+            ("Konto osobiste: +2 500,00 PLN od JAN KOWALSKI", [250_000], true),
+            ("Platnosc BLIK 45,99 PLN w KINO LUNA zostala zwrocona.", [4599], true),
         ]
         for (text, amounts, isIncome) in messages {
             saved = []

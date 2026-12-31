@@ -35,9 +35,62 @@ final class BankAmountTests: XCTestCase {
     }
 
     func testOnlyTheOpeningOfTheSentenceLabelsIncome() {
-        XCTAssertEqual(BankAmount.written(in: "mBank: Zwrot 59,99 PLN od ZALANDO").map(\.isLabelledIncome), [true])
-        XCTAssertEqual(BankAmount.written(in: "Зачисление 1 500,00 PLN").map(\.isLabelledIncome), [true])
-        XCTAssertEqual(BankAmount.written(in: "Przelew 80,00 PLN do PIOTR, tytuł: zwrot").map(\.isLabelledIncome), [false])
-        XCTAssertEqual(BankAmount.written(in: "Zwrot 5,00 PLN. Płatność 9,00 PLN").map(\.isLabelledIncome), [true, false])
+        XCTAssertEqual(BankAmount.written(in: "mBank: Zwrot 59,99 PLN od ZALANDO").map(\.isIncome), [true])
+        XCTAssertEqual(BankAmount.written(in: "Зачисление 1 500,00 PLN").map(\.isIncome), [true])
+        XCTAssertEqual(BankAmount.written(in: "Przelew 80,00 PLN do PIOTR, tytuł: zwrot").map(\.isIncome), [nil])
+        XCTAssertEqual(BankAmount.written(in: "Zwrot 5,00 PLN. Płatność 9,00 PLN").map(\.isIncome), [true, nil])
+    }
+
+    func testATimeOrACardNumberDoesNotJoinTheAmount() {
+        XCTAssertEqual(amounts("Platnosc 14:32 120,00 PLN w KSIEGARNIA LUNA"), ["120 PLN"])
+        XCTAssertEqual(amounts("Karta *34 150,00 PLN KSIEGARNIA LUNA"), ["150 PLN"])
+        XCTAssertEqual(amounts("2026-12-29 250,00 PLN przelew"), ["250 PLN"])
+        XCTAssertEqual(amounts("Kwota:45,99PLN KINO LUNA"), ["45.99 PLN"])
+    }
+
+    func testASignOrACurrencyAroundTheAmountIsIgnored() {
+        for amount in ["-24,50", "−24,50", "+24,50", "24,50 PLN", "zł24.50"] {
+            var written = BankAmount.written(in: "Karta *1234: -24,50 PLN, KSIEGARNIA LUNA")
+            XCTAssertEqual(BankAmount.take(amount, from: &written)?.money, Money(amountMinor: 2450, currency: .pln), amount)
+        }
+        XCTAssertEqual(amounts("PLN -24,50"), ["24.5 PLN"])
+    }
+
+    func testOnlyUSDollarsAreReadFromADollarSign() {
+        XCTAssertEqual(amounts("Purchase of US$23.75 at GREEN GROCER"), ["23.75 USD"])
+        XCTAssertEqual(amounts("Purchase of $23.75 at GREEN GROCER"), ["23.75 USD"])
+        XCTAssertEqual(amounts("Purchase of CA$23.75 at GREEN GROCER"), [])
+    }
+
+    func testAnAmountBetweenTwoCurrenciesTakesItsOwn() {
+        XCTAssertEqual(amounts("Kwota 10,00 EUR 43,21 PLN w CORNER CAFE"), ["10 EUR", "43.21 PLN"])
+        XCTAssertEqual(amounts("Charged EUR 12.50 USD 13.80"), ["12.5 EUR", "13.8 USD"])
+        XCTAssertEqual(amounts("We charged all 20 EUR at CORNER CAFE"), ["20 EUR"])
+        var card = BankAmount.written(in: "Card 4321 EUR 12.50 at CORNER CAFE")
+        XCTAssertEqual(BankAmount.take("12.50", from: &card)?.money, Money(amountMinor: 1250, currency: .eur))
+    }
+
+    func testAnAmountNextToAnotherCurrencyIsItsConversion() {
+        XCTAssertEqual(BankAmount.written(in: "Zaplacono 10,00 EUR (43,21 PLN) w CORNER CAFE").map(\.converted),
+                       [Money(amountMinor: 4321, currency: .pln), Money(amountMinor: 1000, currency: .eur)])
+        XCTAssertEqual(BankAmount.written(in: "Platnosc 10,00 EUR w KINO, 43,21 PLN w KIOSK").map(\.converted), [nil, nil])
+    }
+
+    func testTheDirectionComesFromTheSentence() {
+        let expected: [(String, [Bool?])] = [
+            ("Zwrot pozyczki 200,00 PLN do ANNA NOWAK", [false]),
+            ("Zwrot pozyczki 200,00 PLN od ANNA NOWAK", [true]),
+            ("Zwrot pozyczki 200,00 PLN", [nil]),
+            ("Zwrot 59,99 PLN od KSIEGARNIA LUNA, prowizja 2,00 PLN", [true, nil]),
+            ("Refund of EUR 35.00 to your card", [true]),
+            ("Konto osobiste: +2 500,00 PLN od JAN KOWALSKI", [true]),
+            ("Wyplata 100,00 PLN (+5,00 PLN prowizji)", [nil, nil]),
+            ("Platnosc BLIK 45,99 PLN w KINO LUNA zostala zwrocona", [true]),
+            ("Your payment of EUR 14.00 to GYMCLUB was refunded", [true]),
+            ("Your payment of EUR 14.00 to GYMCLUB was not refunded", [nil]),
+        ]
+        for (text, direction) in expected {
+            XCTAssertEqual(BankAmount.written(in: text).map(\.isIncome), direction, text)
+        }
     }
 }

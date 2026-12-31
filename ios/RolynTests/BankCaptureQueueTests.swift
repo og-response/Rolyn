@@ -77,6 +77,29 @@ final class BankCaptureQueueTests: XCTestCase {
         XCTAssertTrue(Calendar.current.isDate(try XCTUnwrap(date), inSameDayAs: expected))
     }
 
+    func testEqualPaymentsOfOneMessageAreSavedAndItsSecondCopyIsNot() async throws {
+        let ledger = try ledger()
+        XCTAssertTrue(claimsTap(ledger))
+        func saveBoth() async throws -> Int {
+            let capture = BankCapture(ledger: ledger, source: .bankMessage, message: BankCapture.Message())
+            var count = 0
+            for _ in 0..<3 {
+                do {
+                    _ = try await capture.save(expense) { expense in
+                        count += 1
+                        return OlynExpenseReceipt(id: UUID(), title: expense.title, money: expense.money, accountName: "Test",
+                                                  categoryName: nil, categoryIcon: "receipt", categoryColor: 0)
+                    }
+                } catch is BankCapture.Duplicate {}
+            }
+            return count
+        }
+        let first = try await saveBoth()
+        XCTAssertEqual(first, 2, "Apple Pay already saved one of the three")
+        let copy = try await saveBoth()
+        XCTAssertEqual(copy, 0)
+    }
+
     func testReaderSaysThePaymentIsWaiting() async throws {
         let reader = BankNotificationReader(
             extract: { _ in [BankNotificationOperation(isOperation: true, amount: "24,50", merchant: "Bolt", isIncome: false)] },

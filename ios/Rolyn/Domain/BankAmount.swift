@@ -2,22 +2,39 @@ import Foundation
 
 struct BankAmount: Equatable {
     let money: Money
-    let isLabelledIncome: Bool
-    fileprivate let range: NSRange
+    let sentence: String
+    let isIncome: Bool?
+    private(set) var converted: Money?
+    private let line: Int
+    private let range: NSRange
 
     static func written(in text: String) -> [BankAmount] {
-        let whole = NSRange(text.startIndex..., in: text)
-        let found = amountThenCurrency.matches(in: text, range: whole).map { ($0, $0.range(at: 1), $0.range(at: 2)) }
-            + currencyThenAmount.matches(in: text, range: whole).map { ($0, $0.range(at: 2), $0.range(at: 1)) }
-        return found.compactMap { match, amount, currency in
-            let source = text as NSString
-            guard let value = number(source.substring(with: amount)), value > 0,
-                  let currency = self.currency(source.substring(with: currency)),
-                  let money = Money(validating: value, currency: currency), money.amountMinor > 0 else { return nil }
-            return BankAmount(money: money, isLabelledIncome: startsAsIncome(source.substring(to: match.range.location)),
-                              range: match.range)
+        let source = text as NSString
+        let sentences = BankMessageWords.sentences(of: text)
+        var amounts: [BankAmount] = []
+        for reading in readings(of: text) {
+            guard let value = number(source.substring(with: reading.digits)), value > 0,
+                  let currency = self.currency(source.substring(with: reading.currency)),
+                  let money = Money(validating: value, currency: currency), money.amountMinor > 0,
+                  let sentence = sentences.first(where: { NSLocationInRange(reading.digits.location, $0) }) else { continue }
+            let isFirst = !amounts.contains { NSLocationInRange($0.range.location, sentence) }
+            let before = NSRange(location: sentence.location, length: max(0, reading.whole.location - sentence.location))
+            let hasPlus = source.substring(with: before).trimmingCharacters(in: .whitespaces).hasSuffix("+")
+                || source.substring(with: reading.whole).contains("+")
+            let words = source.substring(with: sentence)
+            var amount = BankAmount(money: money, sentence: words,
+                                    isIncome: isFirst ? BankMessageWords.isIncome(words) ?? (hasPlus ? true : nil) : nil,
+                                    line: source.substring(to: sentence.location).components(separatedBy: "\n").count,
+                                    range: reading.whole)
+            if let last = amounts.last, last.converted == nil, last.money.currency != currency, last.range.upperBound <= reading.whole.location,
+               source.substring(with: NSRange(location: last.range.upperBound, length: reading.whole.location - last.range.upperBound))
+                .allSatisfy({ $0.isWhitespace || "(/=".contains($0) }) {
+                amounts[amounts.count - 1].converted = money
+                amount.converted = last.money
+            }
+            amounts.append(amount)
         }
-        .sorted { $0.range.location < $1.range.location }
+        return amounts
     }
 
     static func take(_ amount: String, from written: inout [BankAmount]) -> BankAmount? {
@@ -26,12 +43,24 @@ struct BankAmount: Equatable {
         let sameUnits = written.filter { isWhole && $0.money.decimalValue >= wanted && $0.money.decimalValue < wanted + 1 }
         guard let match = written.first(where: { $0.money.decimalValue == wanted }) ?? (sameUnits.count == 1 ? sameUnits[0] : nil)
         else { return nil }
-        written.removeAll { NSIntersectionRange($0.range, match.range).length > 0 }
+        written.removeAll {
+            NSIntersectionRange($0.range, match.range).length > 0 || ($0.money == match.converted && $0.converted == match.money)
+        }
         return match
     }
 
+    static func takeRepeats(of amount: BankAmount, at merchant: String, from written: inout [BankAmount]) -> Int {
+        let isRepeat = { (other: BankAmount) in
+            other.money == amount.money && other.line == amount.line && other.isIncome == amount.isIncome
+                && (other.words == amount.words || (amount.names(merchant) && other.names(merchant)))
+        }
+        defer { written.removeAll(where: isRepeat) }
+        return written.filter(isRepeat).count
+    }
+
     static func number(_ token: String) -> Decimal? {
-        let pieces = token.filter { !$0.isWhitespace && $0 != "'" && $0 != "’" }
+        guard let first = token.firstIndex(where: \.isNumber), let end = token.lastIndex(where: \.isNumber) else { return nil }
+        let pieces = token[first...end].filter { !$0.isWhitespace && $0 != "'" && $0 != "’" }
             .split(omittingEmptySubsequences: false) { $0 == "," || $0 == "." }
         guard let last = pieces.last, pieces.allSatisfy({ !$0.isEmpty && $0.allSatisfy(\.isNumber) }) else { return nil }
         let hasFraction = pieces.count > 1 && last.count <= 2
@@ -39,25 +68,47 @@ struct BankAmount: Equatable {
         return OlynRequest.decimal(hasFraction ? "\(units).\(last)" : units)
     }
 
+    private var words: String { sentence.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)) }
+
+    private func names(_ merchant: String) -> Bool {
+        !MerchantWords.significant(in: sentence).isDisjoint(with: MerchantWords.significant(in: merchant))
+    }
+
+    private struct Reading {
+        let whole: NSRange
+        let digits: NSRange
+        let currency: NSRange
+    }
+
+    private static func readings(of text: String) -> [Reading] {
+        let whole = NSRange(text.startIndex..., in: text)
+        let scanned = Set(leftToRight.matches(in: text, range: whole).map(\.range))
+        let all = amountThenCurrency.matches(in: text, range: whole)
+            .map { Reading(whole: $0.range, digits: $0.range(at: 1), currency: $0.range(at: 2)) }
+            + currencyThenAmount.matches(in: text, range: whole)
+            .map { Reading(whole: $0.range, digits: $0.range(at: 2), currency: $0.range(at: 1)) }
+        return all.filter { reading in
+            scanned.contains(reading.whole) || !all.contains { $0.digits == reading.digits && scanned.contains($0.whole) }
+        }
+        .sorted { $0.whole.location < $1.whole.location }
+    }
+
     private static func currency(_ token: String) -> Currency? {
         OlynRequest.currency(aliases[token.lowercased()] ?? token)
     }
 
-    private static func startsAsIncome(_ before: String) -> Bool {
-        let sentence = before.components(separatedBy: "\n").last?.components(separatedBy: ". ").last ?? ""
-        return incomeOpening.firstMatch(in: sentence, range: NSRange(sentence.startIndex..., in: sentence)) != nil
-    }
-
-    private static let aliases = ["zl": "PLN", "грн": "UAH"]
-    private static let digits = #"(?<![\d.,])((?:\d{1,3}(?:[ \u00A0\u202F.,'’]\d{3})+|\d+)(?:[.,]\d{1,2})?)(?!\d)"#
-    private static let token = #"((?:[A-Za-z]{3}|zł|zl|грн|Kč)(?!\p{L})|[€$£₴₺₸₾₼])"#
-    private static let amountThenCurrency = regex(digits + #"\s*"# + token)
-    private static let currencyThenAmount = regex(#"(?<!\p{L})"# + token + #"\s*"# + digits)
-    private static let incomeOpening = regex(
-        #"^\s*(?:\p{L}+:\s*)?(?:zwrot|wpływ|wplyw|wpłynęł|wplynel|uznanie|refund|cashback|возврат|зачислен|поступлен|зарахуван|повернен|надходжен)"#
-    )
-
-    private static func regex(_ pattern: String) -> NSRegularExpression {
-        try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
-    }
+    private static let aliases = ["zl": "PLN", "грн": "UAH", "us$": "USD"]
+    private static let sign = #"\s*[+\-−]?\s*"#
+    private static let digits = #"(?<![\d.,*])(?<!\d[:/\-])((?>(?:\d{1,3}(?:[ \u00A0\u202F.,'’]\d{3}(?!\d))+|\d+)(?:[.,]\d{1,2})?))(?!\d)"#
+    private static let token = {
+        let everyday = CurrencyCatalog.quickPicks.entries.map(\.code)
+        let others = CurrencyCatalog.all.map(\.code).filter { !everyday.contains($0) }
+        return "(?:(?:(?i:\((everyday + ["zł", "zl", "грн", "kč", "lei"]).joined(separator: "|")))|\(others.joined(separator: "|")))(?!\\p{L})"
+            + #"|US\$|(?<!\p{L})\$|[€£₴₺₸₾₼])"#
+    }()
+    private static let amountFirst = digits + #"\s*("# + token + ")"
+    private static let currencyFirst = #"(?<!\p{L})("# + token + ")" + sign + digits + #"(?!\s*"# + token + "(?!" + sign + #"\d))"#
+    private static let amountThenCurrency = try! NSRegularExpression(pattern: amountFirst)
+    private static let currencyThenAmount = try! NSRegularExpression(pattern: currencyFirst)
+    private static let leftToRight = try! NSRegularExpression(pattern: amountFirst + "|" + currencyFirst)
 }
