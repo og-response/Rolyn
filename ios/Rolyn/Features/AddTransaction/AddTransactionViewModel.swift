@@ -495,9 +495,7 @@ final class AddTransactionViewModel {
            let result = Money(validating: engine.committedValue, currency: shownCurrency) {
             return Formatters.money(minor: result.amountMinor, currency: shownCurrency)
         }
-        let digits = engine.displayText(decimal: shownDecimal)
-        let symbol = CurrencyCatalog.symbol(for: shownCurrency)
-        return Formatters.symbolLeads(shownCurrency) ? "\(symbol)\(digits)" : "\(digits)\u{00A0}\(symbol)"
+        return Formatters.typed(engine, currency: shownCurrency)
     }
     var amountValue: Double { NSDecimalNumber(decimal: shownEngine.committedValue).doubleValue }
     var expressionText: String? { shownEngine.expressionText(decimal: shownDecimal) }

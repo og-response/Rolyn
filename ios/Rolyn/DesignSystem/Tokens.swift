@@ -19,7 +19,7 @@ enum DS {
         }
 
         enum Role {
-            case entry, hero, gauge, key, title, headline, amount, body, label, caption, tag
+            case entry, hero, gauge, question, key, title, headline, amount, body, label, caption, tag
         }
 
         @MainActor
@@ -28,6 +28,7 @@ enum DS {
             case .entry: system(size: 64, weight: .bold, design: .rounded)
             case .hero: system(size: Size.heroAmount, weight: .bold, design: .rounded)
             case .gauge: system(size: 36, weight: .bold, design: .rounded)
+            case .question: system(size: 28, weight: .bold)
             case .key: system(size: 24, weight: .semibold, design: .rounded)
             case .title: system(size: 20, weight: .semibold)
             case .headline: system(size: 17, weight: .semibold)

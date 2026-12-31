@@ -179,22 +179,57 @@ final class FinanceJourneyTests: XCTestCase {
     func testOnboardingCreatesStartingBalance() {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["--ui-testing", "--reset-onboarding", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = [
+            "--ui-testing", "--reset-onboarding", "-settings.mainCurrency", "USD",
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+        ]
         app.launch()
-        tap(app.buttons["Skip"])
-        XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 8))
-        attach("demo-onboarding-setup")
-        enter("1500", in: app.textFields.firstMatch)
-        tap(app.buttons["Continue"])
-        tap(app.buttons["Not now"])
-        XCTAssertTrue(app.staticTexts["Bank SMS"].waitForExistence(timeout: 8), "Onboarding should offer automatic capture")
-        attach("demo-onboarding-automatic")
-        tap(app.buttons["Later"])
-        if app.buttons["Close"].waitForExistence(timeout: 3) { tap(app.buttons["Close"]) }
+        press("onboarding.start")
+        press("1", "5", "0", "0")
+        attach("demo-onboarding-balance")
+        press("onboarding.continue")
+        press("day.1", "onboarding.continue")
+
+        press("onboarding.bill.rent")
+        press("4", "0", "0", "bill.save")
+        press("day.\(Calendar.current.component(.day, from: Date()))", "bill.save")
+        XCTAssertTrue(app.buttons["onboarding.added"].waitForExistence(timeout: 5))
+        attach("demo-onboarding-bills")
+        press("onboarding.continue")
+
+        XCTAssertTrue(app.staticTexts["This is your number"].waitForExistence(timeout: 8))
+        press("onboarding.automatic")
+        XCTAssertTrue(app.buttons["automatic.applePay"].waitForExistence(timeout: 5), "Onboarding should offer automatic capture")
+        press("Close")
+        press("onboarding.open")
+
         XCTAssertTrue(app.buttons["Add transaction"].waitForExistence(timeout: 15))
-        let balance = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "1,500")).firstMatch
-        XCTAssertTrue(balance.waitForExistence(timeout: 10), "Home should show the entered starting balance")
+        let free = app.descendants(matching: .any)["home.freeToSpend"].firstMatch
+        XCTAssertTrue(free.waitForExistence(timeout: 10))
+        XCTAssertTrue(free.label.contains("1,100"), "Home should show the number onboarding showed: \(free.label)")
         attach("demo-onboarding-complete")
+    }
+
+    func testOnboardingCanBeSkipped() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = [
+            "--ui-testing", "--reset-onboarding", "-settings.mainCurrency", "USD",
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+        ]
+        app.launch()
+        press("onboarding.skipAll")
+        XCTAssertTrue(app.staticTexts["Rolyn is ready"].waitForExistence(timeout: 8))
+        press("onboarding.open")
+        XCTAssertTrue(app.buttons["Add transaction"].waitForExistence(timeout: 15))
+    }
+
+    private func press(_ names: String..., file: StaticString = #filePath, line: UInt = #line) {
+        for name in names {
+            let button = app.buttons[name].firstMatch
+            XCTAssertTrue(button.waitForExistence(timeout: 8), "No button \(name)", file: file, line: line)
+            button.tap()
+        }
     }
 
     private func launch() {

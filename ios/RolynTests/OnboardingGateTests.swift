@@ -26,6 +26,16 @@ final class OnboardingGateTests: XCTestCase {
         XCTAssertFalse(OnboardingGate.shouldShow(defaults: defaults, arguments: []))
     }
 
+    func testFinishingClearsTheAnswers() {
+        defaults.set("bills", forKey: OnboardingGate.stepKey)
+        OnboardingDraft(balance: 100).store(in: defaults)
+        defaults.set("100", forKey: OnboardingGate.retiredKeys[0])
+        OnboardingGate.markCompleted(defaults: defaults)
+        for key in [OnboardingGate.stepKey, OnboardingGate.draftKey] + OnboardingGate.retiredKeys {
+            XCTAssertNil(defaults.object(forKey: key), key)
+        }
+    }
+
     func testExistingInstallIsTreatedAsOnboarded() {
         for key in OnboardingGate.existingInstallKeys {
             UserDefaults().removePersistentDomain(forName: suite)
