@@ -217,9 +217,12 @@ final class MoneyToolsJourneyTests: XCTestCase {
         tap(app.navigationBars["Goals"].buttons["Close"])
         tap(app.buttons["Add transaction"])
         type("735")
-        app.open(link)
-        XCTAssertFalse(app.navigationBars["Goals"].waitForExistence(timeout: 3), "A widget must not replace an open form")
-        XCTAssertTrue(app.buttons["add.save"].exists)
+        app.typeKey("4", modifierFlags: .command)
+        XCTAssertFalse(app.navigationBars["Goals"].waitForExistence(timeout: 3), "A link must not replace an open form")
+        XCTAssertTrue(app.buttons["add.save"].isEnabled, "The typed amount must stay")
+        tap(app.buttons["add.close"])
+        app.typeKey("4", modifierFlags: .command)
+        XCTAssertTrue(app.navigationBars["Goals"].waitForExistence(timeout: 8), "The same link should work without a form")
     }
 
     private func launch() {
