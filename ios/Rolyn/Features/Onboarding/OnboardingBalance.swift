@@ -8,11 +8,11 @@ struct OnboardingBalance: View {
 
     init(model: OnboardingModel) {
         self.model = model
-        let saved = Money(validating: model.draft.balance, currency: model.settings.mainCurrency)
+        let saved = Money(validating: model.draft.balance, currency: model.currency)
         _entry = State(initialValue: saved.map { $0.amountMinor > 0 ? CalculatorEngine(magnitudeOf: $0) : .init() } ?? .init())
     }
 
-    private var currency: Currency { model.settings.mainCurrency }
+    private var currency: Currency { model.currency }
 
     var body: some View {
         GeometryReader { proxy in
@@ -41,10 +41,7 @@ struct OnboardingBalance: View {
         .typesAmount(press)
         .sheet(isPresented: $showsCurrencyPicker) {
             NavigationStack {
-                CurrencyPickerView(currency: Binding(
-                    get: { model.settings.mainCurrency },
-                    set: { model.settings.mainCurrency = $0 }
-                ))
+                CurrencyPickerView(currency: $model.currency)
             }
         }
     }

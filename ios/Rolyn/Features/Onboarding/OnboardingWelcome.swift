@@ -19,7 +19,7 @@ struct OnboardingWelcome: View {
             var draft = example
             draft.bills = Array(example.bills.prefix(count))
             return OnboardingPreview(
-                draft: draft, currency: model.settings.mainCurrency,
+                draft: draft, currency: model.currency,
                 periodSettings: model.settings.periodSettings, now: model.now
             )
         }
@@ -46,9 +46,9 @@ struct OnboardingWelcome: View {
                 .keyboardShortcut(.defaultAction)
                 .accessibilityIdentifier("onboarding.start")
                 Button {
-                    Task { await model.skip() }
+                    if model.isReplay { onOpen() } else { Task { await model.skip() } }
                 } label: {
-                    Text("Skip the questions")
+                    Text(model.isReplay ? "Close" : "Skip the questions")
                         .font(DS.Font.role(.label))
                         .foregroundStyle(DS.Colors.textSecondary)
                         .frame(maxWidth: .infinity, minHeight: DS.Size.iconButton)
@@ -56,7 +56,7 @@ struct OnboardingWelcome: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(model.isSaving)
-                .accessibilityIdentifier("onboarding.skipAll")
+                .accessibilityIdentifier(model.isReplay ? "onboarding.close" : "onboarding.skipAll")
             }
         }
         .task { await play() }
@@ -67,7 +67,10 @@ struct OnboardingWelcome: View {
     }
 
     private var detail: String {
-        model.hasRecords
+        if model.isReplay {
+            return "Three questions make this number yours. This time it is only a look: nothing you enter is saved."
+        }
+        return model.hasRecords
             ? "Rolyn found your accounts, so there is nothing to set up."
             : "Three questions make this number yours. No account and no bank login: your records stay on your device and in your iCloud."
     }
@@ -116,7 +119,7 @@ struct OnboardingWelcome: View {
     private func row(title: String, subtitle: String, minor: Int, icon: String, colorHex: UInt32) -> some View {
         HomeRow(
             title: title, subtitle: subtitle,
-            amountText: Formatters.money(minor: minor, currency: model.settings.mainCurrency),
+            amountText: Formatters.money(minor: minor, currency: model.currency),
             amountColor: DS.Colors.textPrimary
         ) {
             CategoryAvatar(icon: icon, colorHex: colorHex, size: DS.Size.rowIcon)
@@ -124,7 +127,7 @@ struct OnboardingWelcome: View {
     }
 
     private func minor(_ amount: Decimal) -> Int {
-        Money(validating: amount, currency: model.settings.mainCurrency)?.amountMinor ?? 0
+        Money(validating: amount, currency: model.currency)?.amountMinor ?? 0
     }
 
     private func due(_ bill: OnboardingDraft.Bill) -> String {

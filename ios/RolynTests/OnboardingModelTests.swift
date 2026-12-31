@@ -157,6 +157,53 @@ final class OnboardingModelTests: XCTestCase {
         XCTAssertFalse(returning.draft.isSaved)
     }
 
+    func testAReplayChangesNoRecordsAndNoSettings() async throws {
+        let deps = try await dependencies()
+        let reminders = settings.paymentReminders
+        defaults.set(OnboardingModel.Step.payday.rawValue, forKey: OnboardingGate.stepKey)
+        let stored = defaults.persistentDomain(forName: suite) as NSDictionary?
+        let before: [Account] = try await deps.accounts.all(workspaceId: nil)
+
+        let replay = OnboardingModel(deps: deps, settings: settings, defaults: defaults, isReplay: true)
+        XCTAssertEqual(replay.step, .welcome)
+        await replay.next()
+        replay.currency = .eur
+        replay.draft.balance = 1_000
+        await replay.next()
+        replay.draft.paydayDay = day(in: 15)
+        await replay.next()
+        replay.draft.put(bill(.rent, 400, inDays: 3))
+        let accepted = await replay.setReminders(!reminders)
+        XCTAssertTrue(accepted)
+        XCTAssertEqual(replay.remindsBeforeBills, !reminders)
+        await replay.next()
+        XCTAssertEqual(replay.step, .ready)
+        XCTAssertTrue(replay.draft.isSaved)
+        XCTAssertEqual(replay.preview?.card.amountMinor, 60_000)
+        XCTAssertEqual(replay.preview?.card.amountText.contains("€"), true)
+        replay.finish()
+
+        let after: [Account] = try await deps.accounts.all(workspaceId: nil)
+        XCTAssertEqual(after, before)
+        let bills = try await deps.subscriptions.subscriptionItems(workspaceId: nil)
+        XCTAssertTrue(bills.isEmpty)
+        XCTAssertEqual(settings.mainCurrency, .usd)
+        XCTAssertEqual(settings.startDayOfMonth, 1)
+        XCTAssertEqual(settings.paymentReminders, reminders)
+        XCTAssertEqual(defaults.persistentDomain(forName: suite) as NSDictionary?, stored)
+    }
+
+    func testAReplayAsksEvenWhenThereAreRecords() async throws {
+        let deps = try await dependencies()
+        let accounts: [Account] = try await deps.accounts.all(workspaceId: nil)
+        var account = try XCTUnwrap(accounts.first)
+        account.name = "Wallet"
+        try await deps.accounts.save(account)
+        let replay = OnboardingModel(deps: deps, settings: settings, defaults: defaults, isReplay: true)
+        await replay.checkRecords()
+        XCTAssertFalse(replay.hasRecords)
+    }
+
     func testBillNamesDoNotAskForABrandLogo() {
         for kind in OnboardingDraft.BillKind.presets {
             XCTAssertNil(BrandDomainGuesser.logoQuery(for: kind.title), kind.title)

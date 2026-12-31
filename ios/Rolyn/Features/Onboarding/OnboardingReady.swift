@@ -10,14 +10,12 @@ struct OnboardingReady: View {
         OnboardingPage {
             OnboardingQuestion(
                 title: model.draft.isSaved ? "This is your number" : "Rolyn is ready",
-                detail: model.draft.isSaved
-                    ? "It is waiting at the top of Home.\nEach expense you add lowers it."
-                    : "To set your balance later, hold the account on Home and tap Adjust balance."
+                detail: detail
             )
             map
             if AutomaticPaymentsView.isAvailable { automatic }
         } actions: {
-            Button("Open Home", action: onOpen)
+            Button(model.isReplay ? "Back to Settings" : "Open Home", action: onOpen)
                 .buttonStyle(.dsPrimary)
                 .keyboardShortcut(.defaultAction)
                 .accessibilityIdentifier("onboarding.open")
@@ -25,6 +23,13 @@ struct OnboardingReady: View {
         .sheet(isPresented: $showsAutomatic) {
             NavigationStack { AutomaticPaymentsView(deps: model.deps).sheetCloseButton() }
         }
+    }
+
+    private var detail: String {
+        if model.isReplay { return "This was only a look. Nothing was saved,\nand Home is as you left it." }
+        return model.draft.isSaved
+            ? "It is waiting at the top of Home.\nEach expense you add lowers it."
+            : "To set your balance later, hold the account on Home and tap Adjust balance."
     }
 
     private var map: some View {

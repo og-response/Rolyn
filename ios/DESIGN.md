@@ -40,7 +40,8 @@ glossy category tiles that carry the colour. Home opens with one centred number.
   on Home and counted by the same engine, so the last step and Home show one number. A step
   asks one thing: what you have, the next payday, the bills before it. Each can be skipped.
   The welcome screen counts an example with the same parts. A short screen drops the trend
-  before it scrolls. Nothing is saved until the last answer.
+  before it scrolls. Nothing is saved until the last answer. Settings can show it again,
+  and that look keeps its answers to itself.
 - **Plan, top to bottom:** what is left in budgets, the bar of the month, the three fullest
   budgets, the payments left this month, the loan. Without budgets the payments lead.
 - **Budgets, top to bottom:** the period between two arrows, one ring with what is left

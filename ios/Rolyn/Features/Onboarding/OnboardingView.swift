@@ -3,9 +3,14 @@ import SwiftUI
 struct OnboardingView: View {
     let onFinish: () -> Void
 
-    @State private var model = OnboardingModel()
+    @State private var model: OnboardingModel
     @State private var topInset = DS.Spacing.s
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    init(isReplay: Bool = false, onFinish: @escaping () -> Void) {
+        self.onFinish = onFinish
+        _model = State(initialValue: OnboardingModel(isReplay: isReplay))
+    }
 
     var body: some View {
         let preview = model.preview
