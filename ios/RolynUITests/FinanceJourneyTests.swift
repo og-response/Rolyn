@@ -224,6 +224,35 @@ final class FinanceJourneyTests: XCTestCase {
         XCTAssertTrue(app.buttons["Add transaction"].waitForExistence(timeout: 15))
     }
 
+    func testTheIntroductionCanBeSeenAgainAndChangesNothing() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = [
+            "--ui-testing", "--demo-data", "-settings.mainCurrency", "USD",
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+        ]
+        app.launch()
+        let free = app.descendants(matching: .any)["home.freeToSpend"].firstMatch
+        XCTAssertTrue(free.waitForExistence(timeout: 15))
+        let number = free.label
+
+        tap(app.buttons["Settings"])
+        tap(app.buttons["settings.introduction"])
+        press("onboarding.start", "7", "0", "0", "onboarding.continue")
+        press("day.1", "onboarding.continue", "onboarding.continue")
+        XCTAssertTrue(app.staticTexts["This is your number"].waitForExistence(timeout: 8))
+        attach("introduction-again")
+        press("onboarding.open")
+
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 8))
+        tap(app.buttons["settings.introduction"])
+        press("onboarding.close")
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 8))
+        app.navigationBars["Settings"].buttons.firstMatch.tap()
+        XCTAssertTrue(free.waitForExistence(timeout: 10))
+        XCTAssertEqual(free.label, number)
+    }
+
     private func press(_ names: String..., file: StaticString = #filePath, line: UInt = #line) {
         for name in names {
             let button = app.buttons[name].firstMatch

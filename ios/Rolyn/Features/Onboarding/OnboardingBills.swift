@@ -8,7 +8,7 @@ struct OnboardingBills: View {
     @State private var notificationsAreOff = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private var currency: Currency { model.settings.mainCurrency }
+    private var currency: Currency { model.currency }
     private var hasPayday: Bool { model.draft.paydayDay != nil }
 
     var body: some View {
@@ -105,7 +105,7 @@ struct OnboardingBills: View {
     private var reminders: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.s) {
             Toggle(isOn: Binding(
-                get: { model.settings.paymentReminders },
+                get: { model.remindsBeforeBills },
                 set: { isOn in Task { notificationsAreOff = !(await model.setReminders(isOn)) } }
             )) {
                 VStack(alignment: .leading, spacing: 0) {

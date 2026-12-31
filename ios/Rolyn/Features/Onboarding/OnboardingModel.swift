@@ -15,8 +15,11 @@ final class OnboardingModel {
     private(set) var isSaving = false
     private(set) var hasRecords = false
     var saveFailed = false
-    var draft: OnboardingDraft { didSet { draft.store(in: defaults) } }
+    var draft: OnboardingDraft { didSet { if !isReplay { draft.store(in: defaults) } } }
+    private var replayCurrency: Currency?
+    private var replayReminders = false
 
+    let isReplay: Bool
     let settings: AppSettings
     let deps: AppDependencies
     private let defaults: UserDefaults
@@ -26,21 +29,31 @@ final class OnboardingModel {
         deps: AppDependencies? = nil,
         settings: AppSettings? = nil,
         defaults: UserDefaults = .standard,
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        isReplay: Bool = false
     ) {
         self.deps = deps ?? .shared
         self.settings = settings ?? .shared
         self.defaults = defaults
         self.calendar = calendar
-        step = Step(rawValue: defaults.string(forKey: OnboardingGate.stepKey) ?? "") ?? .welcome
-        draft = OnboardingDraft.load(from: defaults)
+        self.isReplay = isReplay
+        let stored = isReplay ? nil : defaults.string(forKey: OnboardingGate.stepKey)
+        step = Step(rawValue: stored ?? "") ?? .welcome
+        draft = isReplay ? OnboardingDraft() : OnboardingDraft.load(from: defaults)
     }
 
     var now: Date { deps.clock.now }
 
+    var currency: Currency {
+        get { replayCurrency ?? settings.mainCurrency }
+        set { if isReplay { replayCurrency = newValue } else { settings.mainCurrency = newValue } }
+    }
+
+    var remindsBeforeBills: Bool { isReplay ? replayReminders : settings.paymentReminders }
+
     var preview: OnboardingPreview? {
         OnboardingPreview(
-            draft: draft, currency: settings.mainCurrency, periodSettings: settings.periodSettings,
+            draft: draft, currency: currency, periodSettings: settings.periodSettings,
             now: now, calendar: calendar
         )
     }
@@ -54,7 +67,7 @@ final class OnboardingModel {
     }
 
     func checkRecords() async {
-        guard step == .welcome, let scope = try? await deps.activeScope(),
+        guard !isReplay, step == .welcome, let scope = try? await deps.activeScope(),
               let hasPlaceholder = try? await placeholder(in: scope) != nil else { return }
         hasRecords = !hasPlaceholder
     }
@@ -103,16 +116,22 @@ final class OnboardingModel {
     }
 
     func setReminders(_ isOn: Bool) async -> Bool {
+        guard !isReplay else {
+            replayReminders = isOn
+            return true
+        }
         settings.paymentReminders = isOn ? await PaymentReminderScheduler.requestAuthorization() : false
         return settings.paymentReminders == isOn
     }
 
-    func finish() { OnboardingGate.markCompleted(defaults: defaults) }
+    func finish() {
+        if !isReplay { OnboardingGate.markCompleted(defaults: defaults) }
+    }
 
     private func go(to next: Step, forward: Bool = true) {
         movesForward = forward
         step = next
-        defaults.set(next.rawValue, forKey: OnboardingGate.stepKey)
+        if !isReplay { defaults.set(next.rawValue, forKey: OnboardingGate.stepKey) }
     }
 
     func save() async {
@@ -128,13 +147,17 @@ final class OnboardingModel {
     }
 
     private func saveDraft() async throws {
+        guard !isReplay else {
+            draft.isSaved = draft.balance > 0
+            return
+        }
         let scope = try await deps.activeScope()
         if let payday = draft.paydayDay { settings.startDayOfMonth = payday }
         guard let placeholder = try await placeholder(in: scope) else { return }
-        guard let account = draft.account(replacing: placeholder, currency: settings.mainCurrency) else {
+        guard let account = draft.account(replacing: placeholder, currency: currency) else {
             throw CocoaError(.formatting)
         }
-        for bill in draft.subscriptions(currency: settings.mainCurrency, now: now, calendar: calendar) {
+        for bill in draft.subscriptions(currency: currency, now: now, calendar: calendar) {
             try await deps.subscriptions.saveSubscription(bill, workspaceId: scope.workspace.id)
         }
         try await deps.accounts.save(account)

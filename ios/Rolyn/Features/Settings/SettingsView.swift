@@ -6,6 +6,7 @@ struct SettingsView: View {
     @State private var settings = AppSettings.shared
     @State private var showsWhatsNew = false
     @State private var showsCoffee = false
+    @State private var showsIntroduction = false
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -113,6 +114,14 @@ struct SettingsView: View {
                             }
                         }
 
+                        groupedSection(title: "Help") {
+                            Button { showsIntroduction = true } label: {
+                                row(icon: "hand.wave.fill", title: "See the introduction again", tint: DS.Colors.Icon.blue)
+                            }
+                            .buttonStyle(.dsRow)
+                            .accessibilityIdentifier("settings.introduction")
+                        }
+
                         groupedSection(title: "Support Rolyn") {
                             Button { showsCoffee = true } label: {
                                 row(icon: "cup.and.saucer.fill", title: "Buy me a coffee", tint: DS.Colors.Icon.orange)
@@ -133,6 +142,9 @@ struct SettingsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $showsWhatsNew) { WhatsNewView() }
             .sheet(isPresented: $showsCoffee) { CoffeeView() }
+            .fullScreenCover(isPresented: $showsIntroduction) {
+                OnboardingView(isReplay: true) { showsIntroduction = false }
+            }
             .toolbar {
                 if showsDoneButton {
                     ToolbarItem(placement: .cancellationAction) {
