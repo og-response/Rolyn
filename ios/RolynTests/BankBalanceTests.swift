@@ -36,6 +36,18 @@ final class BankBalanceTests: XCTestCase {
         XCTAssertFalse(BankBalance.removed(from: "Balance: 10 PLN").contains("10"))
     }
 
+    func testShortBalanceWordsGroupsAndSignsAreRemoved() {
+        for balance in ["dost. 2 300,50 PLN", "Dost. sr. 1 204,10 PLN", "Avail. bal. US$1,250.75", "Bal. EUR 1,250.75", "Дост. 3 200,00 грн",
+                        "Saldo: -120,00 PLN", "Saldo: PLN -120,00", "Saldo rachunku po operacji: 1 204,10 PLN", "Saldo rach. 7788: 1 204,10 PLN",
+                        "Balance after this payment: £310.22", "Zustatek 5 020,10 Kč", "Pozostalo 512,30 PLN", "Left: EUR 210.00"] {
+            let cleaned = BankBalance.removed(from: "\(payment); \(balance)")
+            XCTAssertEqual(BankAmount.written(in: cleaned).map(\.money.amountMinor), [4599], balance)
+        }
+        for text in ["Saldo niedostepne. Platnosc 45,99 PLN", "Dostawa 45,99 PLN w KIOSK"] {
+            XCTAssertEqual(BankBalance.removed(from: text), text)
+        }
+    }
+
     func testAmountBeforeTheWordIsRemovedWhenItIsTheOnlyAmountInTheSentence() {
         XCTAssertFalse(BankBalance.removed(from: "10,00 PLN saldo").contains("10,00"))
         XCTAssertTrue(BankBalance.removed(from: "10,00 PLN saldo").contains("saldo"))

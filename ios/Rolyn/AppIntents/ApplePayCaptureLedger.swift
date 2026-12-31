@@ -87,7 +87,8 @@ struct ApplePayCaptureLedger {
 
     func claim(
         amount: Decimal, merchant: String, source: ApplePayCaptureSource,
-        currencyCode: String? = nil, card: String? = nil, at date: Date = Date()
+        currencyCode: String? = nil, card: String? = nil, at date: Date = Date(),
+        message: BankCapture.Message? = nil
     ) -> UUID? {
         let report = Report(
             amount: "\(amount)",
@@ -97,7 +98,10 @@ struct ApplePayCaptureLedger {
             card: ApplePayCardIdentity.normalized(card)
         )
         var entries = load().filter { abs(date.timeIntervalSince($0.date)) < Self.pairingWindow }
-        guard !entries.contains(where: { Self.repeats($0, report, at: date) }) else { return nil }
+        if let repeated = entries.first(where: { message?.entries.contains($0.id) != true && Self.repeats($0, report, at: date) }) {
+            message?.entries.insert(repeated.id)
+            return nil
+        }
         let arrival = SourceReport(source: source, date: date, merchant: report.merchant,
                                    currencyCode: report.currencyCode, card: report.card)
         if let index = entries.firstIndex(where: { Self.pairs($0, with: report) }) {
@@ -105,12 +109,14 @@ struct ApplePayCaptureLedger {
             entries[index].sources.append(source)
             if !source.isBank { entries[index].card = report.card }
             if entries[index].currencyCode == nil { entries[index].currencyCode = report.currencyCode }
+            message?.entries.insert(entries[index].id)
             save(entries)
             return nil
         }
         let entry = Entry(id: UUID(), fingerprint: report.fingerprint, sources: [source], date: date,
                           currencyCode: report.currencyCode, card: source.isBank ? nil : report.card,
                           reports: [arrival])
+        message?.entries.insert(entry.id)
         save(Array((entries + [entry]).suffix(Self.capacity)))
         return entry.id
     }
@@ -189,20 +195,26 @@ struct BankCapture {
 
     typealias Enqueue = @MainActor (OlynRequest.Expense, Date) throws -> Void
 
+    final class Message {
+        var entries: Set<UUID> = []
+    }
+
     static let unnamedTitle = "Bank"
 
     let ledger: ApplePayCaptureLedger
     let source: ApplePayCaptureSource
+    let message: Message?
     let enqueue: Enqueue?
 
-    init(ledger: ApplePayCaptureLedger = .init(), source: ApplePayCaptureSource = .bank, enqueue: Enqueue? = nil) {
+    init(ledger: ApplePayCaptureLedger = .init(), source: ApplePayCaptureSource = .bank, message: Message? = nil, enqueue: Enqueue? = nil) {
         self.ledger = ledger
         self.source = source
+        self.message = message
         self.enqueue = enqueue
     }
 
-    static func live(source: ApplePayCaptureSource, settings: AppSettings) -> Self {
-        Self(source: source, enqueue: { expense, date in
+    static func live(source: ApplePayCaptureSource, settings: AppSettings, message: Message? = nil) -> Self {
+        Self(source: source, message: message, enqueue: { expense, date in
             try PendingApplePayQueue.append(
                 amount: expense.money.decimalValue,
                 currencyCode: expense.currencyGiven ? expense.money.currency.code : "",
@@ -232,7 +244,7 @@ struct BankCapture {
         return try await CaptureGate.run {
             guard let claim = ledger.claim(
                 amount: expense.money.decimalValue, merchant: merchant, source: source,
-                currencyCode: expense.currencyGiven ? expense.money.currency.code : nil, at: arrived
+                currencyCode: expense.currencyGiven ? expense.money.currency.code : nil, at: arrived, message: message
             ) else { throw Duplicate() }
             let received = Date()
             do {

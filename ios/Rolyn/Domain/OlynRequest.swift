@@ -7,6 +7,7 @@ enum OlynRequest: Equatable {
         var isIncome = false
         var currencyGiven = true
         var daysAgo = 0
+        var isSalary = false
     }
 
     enum Question: Equatable, Hashable, Sendable {
