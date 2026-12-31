@@ -36,6 +36,11 @@ glossy category tiles that carry the colour. Home opens with one centred number.
   large. A budget ring is the accent colour up to its limit. Past it the ring turns pale
   `spent` and a second lap in full `spent` shows by how much. Only the glyph has the
   category colour.
+- **Onboarding is Home being filled in:** the answers move the figure of Home, at its place
+  on Home and counted by the same engine, so the last step and Home show one number. A step
+  asks one thing: what you have, the next payday, the bills before it. Each can be skipped.
+  The welcome screen counts an example with the same parts. A short screen drops the trend
+  before it scrolls. Nothing is saved until the last answer.
 - **Plan, top to bottom:** what is left in budgets, the bar of the month, the three fullest
   budgets, the payments left this month, the loan. Without budgets the payments lead.
 - **Budgets, top to bottom:** the period between two arrows, one ring with what is left
@@ -95,7 +100,7 @@ glossy category tiles that carry the colour. Home opens with one centred number.
   `l` 24, `xl` 32, and nothing between them.
   New value → add a named token. Rolyn code has no comments, so the name says where it is used.
 - **Type scale:** new and reworked screens use `DS.Font.role(_:)`: `entry` 64 and `hero`
-  52 bold rounded, `key` 24 and `title` 20 semibold, `gauge` 36 bold rounded (the figure inside a ring), `headline` 17 semibold, `amount` 17 semibold rounded, `body` 17,
+  52 bold rounded, `question` 28 bold (what a step of the onboarding asks), `key` 24 and `title` 20 semibold, `gauge` 36 bold rounded (the figure inside a ring), `headline` 17 semibold, `amount` 17 semibold rounded, `body` 17,
   `label` 15 semibold, `caption` 13, `tag` 11 medium. A new size is a new role.
 - **Type:** elsewhere `DS.Font.system(size:weight:design:)` only. Default design uses the
   in-app `AppFont` (`Core/AppFont.swift`; default SF Pro). `.rounded` for figures;

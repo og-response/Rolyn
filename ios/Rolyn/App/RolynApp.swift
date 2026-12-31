@@ -16,7 +16,6 @@ struct RolynApp: App {
             OnboardingView {
                 withAnimation(.easeInOut(duration: 0.35)) { showsOnboarding = false }
             }
-            .modifier(ReadableColumn())
             .transition(.opacity)
         } else {
             MainTabView()
@@ -78,18 +77,3 @@ private enum MacWindowChrome {
     }
 }
 #endif
-
-struct ReadableColumn: ViewModifier {
-    static let maxWidth: CGFloat = 720
-
-    func body(content: Content) -> some View {
-        #if targetEnvironment(macCatalyst)
-        content
-        #else
-        content
-            .frame(maxWidth: Self.maxWidth)
-            .frame(maxWidth: .infinity)
-            .background(DS.Colors.background.ignoresSafeArea())
-        #endif
-    }
-}

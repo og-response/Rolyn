@@ -61,6 +61,12 @@ enum Formatters {
         return core
     }
 
+    static func typed(_ engine: CalculatorEngine, currency: Currency) -> String {
+        let digits = engine.displayText(decimal: CalculatorEngine.decimalSeparator(for: currency))
+        let symbol = CurrencyCatalog.symbol(for: currency)
+        return symbolLeads(currency) ? "\(symbol)\(digits)" : "\(digits)\u{00A0}\(symbol)"
+    }
+
     static func symbolLeads(_ currency: Currency) -> Bool {
         money(minor: 0, currency: currency).first?.isNumber == false
     }

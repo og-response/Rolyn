@@ -45,15 +45,36 @@ enum PaymentReminderScheduler {
 
         let now = Date()
         for subscription in subscriptions {
-            guard let fire = fireDate(charge: subscription.nextChargeDate, leadDays: leadDays, now: now)
-            else { continue }
-            try? await center.add(request(for: subscription, fire: fire))
+            guard let reminder = nextReminder(
+                for: ScheduledCharge(subscription, calendar: .current), leadDays: leadDays, now: now
+            ) else { continue }
+            try? await center.add(request(for: subscription, reminder: reminder))
         }
         for rule in recurringRules {
-            guard let fire = fireDate(charge: rule.nextFireDate, leadDays: leadDays, now: now)
+            guard let reminder = nextReminder(for: ScheduledCharge(rule), leadDays: leadDays, now: now)
             else { continue }
-            try? await center.add(request(for: rule, fire: fire))
+            try? await center.add(request(for: rule, reminder: reminder))
         }
+    }
+
+    struct Reminder: Equatable {
+        let charge: Date
+        let fire: Date
+    }
+
+    static func nextReminder(
+        for charge: ScheduledCharge,
+        leadDays: Int,
+        now: Date,
+        calendar: Calendar = .current
+    ) -> Reminder? {
+        let today = calendar.startOfDay(for: now)
+        return [leadDays, leadDays + 1].lazy.compactMap { offset -> Reminder? in
+            guard let earliest = calendar.date(byAdding: .day, value: offset, to: today) else { return nil }
+            let date = charge.firstDate(from: earliest, calendar: calendar)
+            return fireDate(charge: date, leadDays: leadDays, now: now, calendar: calendar)
+                .map { Reminder(charge: date, fire: $0) }
+        }.first
     }
 
     /// 9am, `leadDays` before the charge. Nil when that moment has already
@@ -72,16 +93,16 @@ enum PaymentReminderScheduler {
         return fire
     }
 
-    private static func request(for subscription: Subscription, fire: Date) -> UNNotificationRequest {
+    private static func request(for subscription: Subscription, reminder: Reminder) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
         content.title = "Upcoming payment"
         content.body = "\(subscription.name) — "
             + "\(Formatters.money(minor: subscription.amount.amountMinor, currency: subscription.currency))"
-            + " on \(subscription.nextChargeDate.formatted(.dateTime.month().day()))"
+            + " on \(reminder.charge.formatted(.dateTime.month().day()))"
         content.sound = .default
 
         let trigger = UNCalendarNotificationTrigger(
-            dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: fire),
+            dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.fire),
             repeats: false
         )
         return UNNotificationRequest(
@@ -91,16 +112,16 @@ enum PaymentReminderScheduler {
         )
     }
 
-    private static func request(for rule: RecurringRule, fire: Date) -> UNNotificationRequest {
+    private static func request(for rule: RecurringRule, reminder: Reminder) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
         content.title = "Upcoming payment"
         content.body = "\(rule.name) — "
             + "\(Formatters.money(minor: rule.money.magnitudeMinor, currency: rule.money.currency))"
-            + " on \(rule.nextFireDate.formatted(.dateTime.month().day()))"
+            + " on \(reminder.charge.formatted(.dateTime.month().day()))"
         content.sound = .default
 
         let trigger = UNCalendarNotificationTrigger(
-            dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: fire),
+            dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: reminder.fire),
             repeats: false
         )
         return UNNotificationRequest(

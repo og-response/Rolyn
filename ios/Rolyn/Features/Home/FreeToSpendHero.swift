@@ -32,23 +32,9 @@ struct FreeToSpendHero: View {
 
     var body: some View {
         VStack(spacing: DS.Spacing.l) {
-            VStack(spacing: DS.Spacing.xs) {
-                Text("Free to spend")
-                    .font(DS.Font.role(.label))
-                    .foregroundStyle(DS.Colors.textSecondary)
-                HeroAmount(text: card.amountText, valueMinor: card.amountMinor)
-                caption
-                    .font(DS.Font.role(.label))
-                    .monospacedDigit()
-                    .foregroundStyle(DS.Colors.textSecondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                if let note { HeroNote(text: note) }
-            }
-            .padding(.horizontal, DS.Spacing.margin)
-            .fadesUnderHeader()
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("home.freeToSpend")
+            FreeToSpendFigure(card: card, note: note)
+                .fadesUnderHeader()
+                .accessibilityIdentifier("home.freeToSpend")
 
             Button {
                 HapticsEngine.shared.action()
@@ -64,6 +50,29 @@ struct FreeToSpendHero: View {
             .accessibilityHint("Opens the balance forecast")
         }
         .animation(reduceMotion ? nil : DS.Motion.spring, value: card)
+    }
+}
+
+struct FreeToSpendFigure: View {
+    let card: FreeToSpendCard
+    var note: String?
+
+    var body: some View {
+        VStack(spacing: DS.Spacing.xs) {
+            Text("Free to spend")
+                .font(DS.Font.role(.label))
+                .foregroundStyle(DS.Colors.textSecondary)
+            HeroAmount(text: card.amountText, valueMinor: card.amountMinor)
+            caption
+                .font(DS.Font.role(.label))
+                .monospacedDigit()
+                .foregroundStyle(DS.Colors.textSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            if let note { HeroNote(text: note) }
+        }
+        .padding(.horizontal, DS.Spacing.margin)
+        .accessibilityElement(children: .combine)
     }
 
     private var caption: Text {

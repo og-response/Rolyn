@@ -931,7 +931,7 @@ final class HomeViewModel {
             .union(subscriptions.map(\.currency.code))
     }
 
-    private static func freeToSpendPlan(
+    static func freeToSpendPlan(
         accounts: [Account],
         currency: Currency?,
         balances: [UUID: Int],
