@@ -29,7 +29,7 @@ Rolyn is an open-source finance app for iPhone, iPad and Mac. It shows how much 
 - Home opens with what is free to spend until payday, after the payments still to come.
 - An expense takes seconds: type it, say it, scan the receipt, or let Shortcuts log Apple Pay and bank messages.
 - One screen plans the month: budgets that can carry money over, subscriptions, goals and a loan calculator.
-- Ask Olyn, the assistant, what you spent on food this month. It can answer on your device, and Claude helps only if you allow it.
+- Ask Olyn, the assistant, what you spent on food this month. It answers on your device, or through your own API key for Claude, OpenAI, Gemini, OpenRouter or a server at home.
 - Share a workspace and run a budget together through iCloud.
 - Keep accounts in different currencies. Totals use the daily rates of the National Bank of Poland.
 - Nine widgets, a button in Control Center and a menu bar item on the Mac.
@@ -50,14 +50,14 @@ There is no Rolyn account, no bank login and no ads. Your records stay on your d
 - Daily exchange rates. The request has only currency codes and dates.
 - The logo of a shop, by its name, when the app has none. You can turn this off.
 - A speech model from GitHub, once, if you use voice on iOS 18 to 25. What you say is recognised on the device.
-- An answer from Claude, if you allow it. It gets your question and the figures it needs.
+- An answer from the AI service you connected with your own key. It gets your question and the figures it needs.
 - Your purchase of Rolyn Pro. RevenueCat checks it under the ID that iCloud gives you in this app, without your name or email.
 
 [ios/ASK.md](ios/ASK.md) describes the assistant and [ios/SHARING.md](ios/SHARING.md) the shared workspaces.
 
 ## How to build
 
-You need a Mac with Apple silicon, Xcode and the iOS 27 SDK. The app runs on iOS 18, macOS 15 and later; Claude and bank messages need iOS 27, invite links need iOS 26.
+You need a Mac with Apple silicon, Xcode and the iOS 27 SDK. The app runs on iOS 18, macOS 15 and later; AI answers and bank messages need iOS 27, invite links need iOS 26.
 
 ```sh
 git clone https://github.com/og-response/Rolyn.git
@@ -82,7 +82,7 @@ Choose the **Rolyn** scheme and a simulator. To see the app with invented data, 
 
 The first commits are a map of the code: each adds one part with its tests. `git log --reverse --oneline` lists them.
 
-A build of your own differs from the App Store one in three things: it has no brand logos, Claude does not answer in it, and the ready-made shortcuts need your bundle ID. [ios/BRAND_CATALOG.md](ios/BRAND_CATALOG.md) and [ios/ASK.md](ios/ASK.md) say why.
+A build of your own differs from the App Store one in two things: it has no brand logos, and the ready-made shortcuts need your bundle ID. [ios/BRAND_CATALOG.md](ios/BRAND_CATALOG.md) says why.
 
 ## How to help
 

@@ -154,89 +154,51 @@ final class OlynScopeMatrixTests: XCTestCase {
         }
     }
 
-    func testClaudeGetsTheUsersOwnWordsAndAnswers() async throws {
+    func testOwnModelGetsTheUsersOwnWordsAndAnswers() async throws {
         var asked: [String] = []
         var reads = 0
         let model = OlynChatModel(
             scopeIdentity: { "personal" },
             loadContext: { _ in reads += 1; return self.context },
             saveExpense: { _, _, _ in XCTFail("Questions must never write"); throw CancellationError() },
-            askClaude: { asked.append($0); return OlynClaudeReply(text: "За ноябрь ты потратил 200 zł.") }
+            ownModel: .init(name: "Claude", ask: { asked.append($0); return OlynReply(text: "За ноябрь ты потратил 200 zł.") }),
+            onDevice: .init(name: "Apple", ask: { _ in XCTFail("The own model answers first"); return OlynReply(text: "") })
         )
-        XCTAssertTrue(model.claudeEnabled)
         let prompt = "Пожалуйста, проведи анализ расходов за этот месяц"
         model.draft = prompt
         model.send()
         try await waitUntilIdle(model)
         XCTAssertEqual(asked, [prompt])
-        XCTAssertEqual(reads, 0, "Claude reads data only through its tools")
-        XCTAssertEqual(model.route, .claude)
-        XCTAssertEqual(model.messages.map(\.content), [.user(prompt), .claudeInsight("За ноябрь ты потратил 200 zł.")])
+        XCTAssertEqual(reads, 0, "A model reads data only through its tools")
+        XCTAssertEqual(model.route, .ownModel)
+        XCTAssertEqual(model.messages.map(\.content), [.user(prompt), .insight("За ноябрь ты потратил 200 zł.", by: "Claude")])
     }
 
-    func testClaudeStopsAtTheDailyLimitAndAppleAnswers() async throws {
-        let store = QuotaBox()
-        let quota = ClaudeQuota(limit: 2, load: { store.state }, save: { store.state = $0 })
-        var claude = 0, device = 0
+    func testOwnModelFailureGoesToAppleAndSaysWhy() async throws {
         let model = OlynChatModel(
             scopeIdentity: { "personal" },
             loadContext: { _ in self.context },
             saveExpense: { _, _, _ in throw CancellationError() },
-            askClaude: { _ in claude += 1; return OlynClaudeReply(text: "claude") },
-            askOnDevice: { _ in device += 1; return OlynClaudeReply(text: "apple") },
-            quota: quota
+            ownModel: .init(name: "OpenAI", ask: { _ in throw OlynConnectionError.key }, failure: { error, language in
+                OlynConnectionError(error, key: "").text("OpenAI", language)
+            }),
+            onDevice: .init(name: "Apple", ask: { _ in OlynReply(text: "apple") })
         )
-        XCTAssertEqual(model.claudeRemaining, 2)
-        for _ in 0..<3 {
-            model.draft = "How much did I spend?"
-            model.send()
-            try await waitUntilIdle(model)
-        }
-        XCTAssertEqual(claude, 2)
-        XCTAssertEqual(device, 1)
-        XCTAssertEqual(model.route, .onDevice)
-        XCTAssertTrue(model.claudeLimitReached)
-        XCTAssertEqual(model.messages.last?.content, .deviceInsight("apple"))
-    }
-
-    func testClaudeFailureGoesToAppleAndCostsNothing() async throws {
-        let store = QuotaBox()
-        let quota = ClaudeQuota(limit: 2, load: { store.state }, save: { store.state = $0 })
-        let model = OlynChatModel(
-            scopeIdentity: { "personal" },
-            loadContext: { _ in self.context },
-            saveExpense: { _, _, _ in throw CancellationError() },
-            askClaude: { _ in throw AssistantFailure.unavailable },
-            askOnDevice: { _ in OlynClaudeReply(text: "apple") },
-            quota: quota
-        )
-        model.draft = "balance"
+        model.draft = "Where could I save money?"
         model.send()
         try await waitUntilIdle(model)
         XCTAssertEqual(model.route, .onDevice)
-        XCTAssertEqual(model.claudeRemaining, 2)
-        XCTAssertNotNil(model.claudeFailure)
+        XCTAssertEqual(model.messages.last?.content, .insight("apple", by: "Apple"))
+        XCTAssertEqual(model.ownModelFailure, "OpenAI did not accept the key. Check it or create a new one.")
     }
 
-    func testQuotaResetsNextDayButNotWhenTheClockGoesBack() {
-        let store = QuotaBox()
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Europe/Warsaw")!
-        let quota = ClaudeQuota(limit: 20, calendar: calendar, load: { store.state }, save: { store.state = $0 })
-        let noon = Date(timeIntervalSince1970: 1_795_000_000)
-        for _ in 0..<20 { quota.consume(now: noon) }
-        XCTAssertEqual(quota.remaining(now: noon), 0)
-        XCTAssertEqual(quota.remaining(now: noon.addingTimeInterval(-3 * 86_400)), 0, "Clock set back")
-        XCTAssertEqual(quota.remaining(now: noon.addingTimeInterval(86_400)), 20)
-    }
-
-    func testExpensesAreSavedByRolynNotClaude() async throws {
+    func testExpensesAreSavedByRolynNotByAModel() async throws {
         var writes = 0
         let model = OlynChatModel(
             scopeIdentity: { "personal" },
             loadContext: { _ in self.context },
             saveExpense: { _, _, _ in writes += 1; throw CocoaError(.fileWriteUnknown) },
-            askClaude: { _ in XCTFail("Expense went to Claude"); return OlynClaudeReply(text: "") }
+            ownModel: .init(name: "Claude", ask: { _ in XCTFail("Expense went to a model"); return OlynReply(text: "") })
         )
         model.draft = "200 zł coffee"
         model.send()
@@ -244,12 +206,12 @@ final class OlynScopeMatrixTests: XCTestCase {
         XCTAssertEqual(writes, 1)
     }
 
-    func testClaudeFailureFallsBackToTheLocalReply() async throws {
+    func testOwnModelFailureFallsBackToTheLocalReply() async throws {
         let model = OlynChatModel(
             scopeIdentity: { "personal" },
             loadContext: { _ in self.context },
             saveExpense: { _, _, _ in throw CocoaError(.fileWriteUnknown) },
-            askClaude: { _ in throw AssistantFailure.unsupportedDevice }
+            ownModel: .init(name: "Claude", ask: { _ in throw OlynConnectionError.offline })
         )
         model.draft = "balance"
         model.send()
@@ -260,13 +222,13 @@ final class OlynScopeMatrixTests: XCTestCase {
         XCTAssertEqual(model.messages.count, 2)
     }
 
-    func testClaudeAnswerIsDroppedAfterScopeChanges() async throws {
+    func testAnswerIsDroppedAfterScopeChanges() async throws {
         var scope = "first"
         let model = OlynChatModel(
             scopeIdentity: { scope },
             loadContext: { _ in self.context },
             saveExpense: { _, _, _ in throw CocoaError(.fileWriteUnknown) },
-            askClaude: { _ in scope = "second"; return OlynClaudeReply(text: "stale") }
+            ownModel: .init(name: "Claude", ask: { _ in scope = "second"; return OlynReply(text: "stale") })
         )
         model.draft = "balance"
         model.send()
@@ -274,22 +236,91 @@ final class OlynScopeMatrixTests: XCTestCase {
         XCTAssertEqual(model.messages.count, 1)
     }
 
-    func testOnDeviceModeNeverCallsClaude() async throws {
+    func testDeviceModeNeverCallsTheOwnModel() async throws {
         var resets = 0
+        let own = OlynChatModel.Engine(
+            name: "Claude", ask: { _ in XCTFail("The own model was called while off"); return OlynReply(text: "") },
+            reset: { resets += 1 }
+        )
         let model = OlynChatModel(
             scopeIdentity: { "personal" },
             loadContext: { _ in self.context },
             saveExpense: { _, _, _ in throw CocoaError(.fileWriteUnknown) },
-            askClaude: { _ in XCTFail("Claude called while off"); return OlynClaudeReply(text: "") },
-            resetClaude: { resets += 1 }
+            ownModel: own
         )
-        model.setClaudeEnabled(false)
+        model.use(nil)
+        XCTAssertEqual(resets, 1, "Switching ends the old session")
+        XCTAssertNil(model.ownModelName)
         model.draft = "balance"
         model.send()
         try await waitUntilIdle(model)
         XCTAssertEqual(model.route, .local)
+        model.use(own)
         model.reset()
-        XCTAssertEqual(resets, 1, "Clearing the chat also ends the Claude session")
+        XCTAssertEqual(resets, 2, "Clearing the chat also ends the session")
+    }
+
+    func testSwitchingWhileWaitingDropsTheOldAnswer() async throws {
+        var release: CheckedContinuation<Void, Never>?
+        let model = OlynChatModel(
+            scopeIdentity: { "personal" },
+            loadContext: { _ in self.context },
+            saveExpense: { _, _, _ in throw CocoaError(.fileWriteUnknown) },
+            ownModel: .init(name: "Claude", ask: { _ in
+                await withCheckedContinuation { release = $0 }
+                throw OlynConnectionError.offline
+            }),
+            onDevice: .init(name: "Apple", ask: { _ in XCTFail("The question was dropped"); return OlynReply(text: "") })
+        )
+        model.draft = "balance"
+        model.send()
+        while release == nil { await Task.yield() }
+        model.use(nil)
+        XCTAssertFalse(model.busy)
+        release?.resume()
+        for _ in 0..<20 { await Task.yield() }
+        XCTAssertEqual(model.route, .idle)
+        XCTAssertNil(model.ownModelFailure)
+        XCTAssertEqual(model.messages.map(\.content), [.user("balance")])
+    }
+
+    func testOnTheDeviceRolynItselfAnswersTheQuestionsItKnows() async throws {
+        var asked: [String] = []
+        let model = OlynChatModel(
+            scopeIdentity: { "personal" },
+            loadContext: { _ in self.context },
+            saveExpense: { _, _, _ in throw CocoaError(.fileWriteUnknown) },
+            onDevice: .init(name: "Apple", ask: { asked.append($0); return OlynReply(text: "In English") })
+        )
+        for question in ["Ile wydałem w tym miesiącu?", "How much did I spend this month?", "Сколько я потратил в этом месяце?"] {
+            model.draft = question
+            model.send()
+            try await waitUntilIdle(model)
+            XCTAssertEqual(asked, [])
+            guard case let .reply(reply) = model.messages.last?.content else { return XCTFail("Expected the exact reply") }
+            XCTAssertTrue(reply.contains("200"), reply)
+            XCTAssertEqual(model.route, .local)
+        }
+        let open = "Na co mógłbym wydawać mniej pieniędzy w grudniu?"
+        model.draft = open
+        model.send()
+        try await waitUntilIdle(model)
+        XCTAssertEqual(asked, [open], "Rolyn has no exact reply for this one")
+    }
+
+    func testAReplyWithOnlyAReceiptShowsNoEmptyText() async throws {
+        let receipt = OlynExpenseReceipt(id: UUID(), title: "coffee", money: .init(amountMinor: 1_500, currency: .pln), accountName: "Main",
+                                         categoryName: nil, categoryIcon: "receipt", categoryColor: 0, isIncome: false)
+        let model = OlynChatModel(
+            scopeIdentity: { "personal" },
+            loadContext: { _ in self.context },
+            saveExpense: { _, _, _ in throw CocoaError(.fileWriteUnknown) },
+            ownModel: .init(name: "Claude", ask: { _ in OlynReply(text: "", receipts: [receipt]) })
+        )
+        model.draft = "balance"
+        model.send()
+        try await waitUntilIdle(model)
+        XCTAssertEqual(model.messages.map(\.content), [.user("balance"), .saved(receipt)])
     }
 
     private var context: AssistantContext {
@@ -314,8 +345,4 @@ final class OlynScopeMatrixTests: XCTestCase {
         }
         XCTFail("Olyn stayed busy")
     }
-}
-
-private final class QuotaBox: @unchecked Sendable {
-    var state: ClaudeQuota.State?
 }

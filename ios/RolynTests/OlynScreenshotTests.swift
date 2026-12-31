@@ -21,15 +21,6 @@ final class OlynScreenshotTests: XCTestCase {
         XCTAssertTrue(text.contains("1 099,00 PLN") || text.contains("1099,00 PLN"), text)
     }
 
-    func testClaudeRecordsTheBlikPaymentFromTheScreenshot() async throws {
-        #if !targetEnvironment(macCatalyst)
-        throw XCTSkip("Claude uses App Attest, which runs on a Mac or a device")
-        #else
-        guard #available(iOS 27.0, *) else { throw XCTSkip("Claude needs iOS 27") }
-        try await recordsBlik(with: .claude)
-        #endif
-    }
-
     func testAppleModelRecordsTheBlikPaymentFromTheScreenshot() async throws {
         try LiveAppleModel.require()
         guard #available(iOS 27.0, *) else { return }
@@ -37,12 +28,12 @@ final class OlynScreenshotTests: XCTestCase {
     }
 
     @available(iOS 27.0, *)
-    private func recordsBlik(with engine: ClaudeAssistant.Engine) async throws {
+    private func recordsBlik(with engine: OlynAssistant.Engine) async throws {
         do {
         guard let data = FileManager.default.contents(atPath: sample) else { throw XCTSkip("Set OLYN_SCREENSHOT_SAMPLE to a bank notification screenshot") }
         let text = try await OlynScreenshot.read(data)
         var saved: [OlynRequest.Expense] = []
-        let assistant = ClaudeAssistant(engine: engine, save: { operation in
+        let assistant = OlynAssistant(engine: engine, save: { operation in
             saved.append(operation)
             return OlynExpenseReceipt(id: UUID(), title: operation.title, money: operation.money, accountName: "Test",
                                       categoryName: nil, categoryIcon: "receipt", categoryColor: 0, isIncome: operation.isIncome)

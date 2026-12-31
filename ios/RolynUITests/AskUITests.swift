@@ -112,8 +112,7 @@ final class AskUITests: XCTestCase {
         ).firstMatch
         XCTAssertTrue(correction.waitForExistence(timeout: 8))
         XCTAssertFalse(app.descendants(matching: .any)["olyn.expense.saved"].firstMatch.exists)
-        // The refusal is Rolyn's own reply; Claude has no App Attest in the Simulator.
-        XCTAssertFalse(app.buttons["olyn.answer-mode"].label.contains("С участием Claude"), app.buttons["olyn.answer-mode"].label)
+        XCTAssertTrue(app.buttons["olyn.answer-mode"].label.contains("На устройстве"), app.buttons["olyn.answer-mode"].label)
         attach("olyn-weather-with-amount-refusal", app)
 
         app.navigationBars["Olyn AI"].buttons.firstMatch.tap()
@@ -122,20 +121,69 @@ final class AskUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No operations yet"].waitForExistence(timeout: 8))
     }
 
-    func testUnavailableClaudeShowsErrorInMenu() {
-        let app = launch(appearance: "dark")
+    func testOwnServerAnswersThenFailsAndCanBeRemoved() async throws {
+        let server = try await FakeServer.start()
+        defer { server.stop() }
+        let models = FakeServer.Reply(body: #"{"data":[{"id":"home-model"}]}"#)
+        server.replies = [models]
+        let app = launch(appearance: "light")
+        let mode = app.buttons["olyn.answer-mode"]
+        XCTAssertTrue(mode.label.contains("On device"), mode.label)
+        mode.tap()
+        app.buttons["Connect your own key…"].tap()
+        let own = app.buttons["olyn.model.own"]
+        XCTAssertTrue(own.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["olyn.model.device"].isSelected)
+        own.tap()
+
+        let service = app.buttons["olyn.key.service"]
+        XCTAssertTrue(service.waitForExistence(timeout: 5))
+        let action = app.buttons["olyn.key.action"]
+        XCTAssertFalse(action.isEnabled, "There is no key to check yet")
+        service.tap()
+        app.buttons["Own server"].tap()
+        let address = app.textFields["olyn.key.address"]
+        XCTAssertTrue(address.waitForExistence(timeout: 5))
+        address.tap()
+        address.typeText("http://example.com")
+        XCTAssertFalse(action.isEnabled, "An address without https outside the home network is refused")
+        address.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "http://example.com".count))
+        address.typeText(server.address.absoluteString)
+        XCTAssertTrue(action.isEnabled)
+        action.tap()
+        XCTAssertTrue(app.buttons["Allow and connect"].waitForExistence(timeout: 10))
+        attach("olyn-own-server", app)
+        app.buttons["Allow and connect"].tap()
+        XCTAssertTrue(app.buttons["olyn.model.remove"].waitForExistence(timeout: 5))
+        XCTAssertTrue(own.isSelected)
+        XCTAssertTrue(server.requests.first?.head.hasPrefix("GET /v1/models ") == true)
+        app.navigationBars["Answer model"].buttons.firstMatch.tap()
+
         let field = app.descendants(matching: .any)["olyn.input"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertTrue(mode.label.contains("your key"), mode.label)
+        server.replies = [.init(body: #"{"choices":[{"message":{"content":"Nothing spent yet."}}]}"#)]
         field.tap()
         field.typeText("How much did I spend this month?")
         app.buttons["olyn.send"].tap()
-        let mode = app.buttons["olyn.answer-mode"]
-        XCTAssertTrue(mode.waitForExistence(timeout: 8))
-        let unavailable = NSPredicate(format: "label CONTAINS %@", "unavailable")
-        expectation(for: unavailable, evaluatedWith: mode)
-        waitForExpectations(timeout: 60)
+        let reply = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Nothing spent yet.")).firstMatch
+        XCTAssertTrue(reply.waitForExistence(timeout: 15))
+        attach("olyn-own-server-reply", app)
+
+        server.replies = [.init(status: 401, body: #"{"error":{"message":"Incorrect API key"}}"#)]
+        field.tap()
+        field.typeText("What is my balance?")
+        app.buttons["olyn.send"].tap()
+        let failed = expectation(for: NSPredicate(format: "label CONTAINS %@", "unavailable"), evaluatedWith: mode)
+        await fulfillment(of: [failed], timeout: 30)
         mode.tap()
-        XCTAssertTrue(app.staticTexts["Error"].waitForExistence(timeout: 5) || app.otherElements["Error"].exists)
-        attach("olyn-unavailable-error", app)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "did not accept the key")).firstMatch.waitForExistence(timeout: 5))
+        attach("olyn-own-server-error", app)
+        app.buttons["Model and key…"].tap()
+        app.buttons["olyn.model.remove"].tap()
+        app.buttons.matching(NSPredicate(format: "label == %@", "Remove key")).allElementsBoundByIndex.last?.tap()
+        XCTAssertTrue(app.buttons["olyn.model.remove"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["olyn.model.device"].isSelected)
     }
 
     func testUnrelatedRequestsAndOverrideRequestsShowLocalRefusal() {
@@ -171,26 +219,6 @@ final class AskUITests: XCTestCase {
         attach("olyn-accessibility", app)
     }
 
-    func testClaudeRunsByDefaultAndShowsWhenAppAttestIsUnavailable() throws {
-        #if targetEnvironment(simulator)
-        let app = launch(appearance: "light")
-        let mode = app.buttons["olyn.answer-mode"]
-        XCTAssertTrue(mode.isHittable)
-        XCTAssertTrue(mode.label.contains("Claude · Auto"))
-        let balance = app.buttons["olyn.starter.balance"]
-        XCTAssertTrue(balance.isHittable)
-        balance.tap()
-        let fallback = app.buttons.matching(NSPredicate(
-            format: "identifier == %@ AND label CONTAINS %@", "olyn.answer-mode", "Claude unavailable"
-        )).firstMatch
-        XCTAssertTrue(fallback.waitForExistence(timeout: 8))
-        XCTAssertTrue(app.descendants(matching: .any)["olyn.reply"].firstMatch.label.contains("Saved balance"))
-        attach("olyn-claude-simulator-fallback", app)
-        #else
-        throw XCTSkip("Exercises the Simulator App Attest fallback")
-        #endif
-    }
-
     func testRussianScreenshotQuestionsShowRankedAndThreeMonthAnswers() {
         let app = launch(appearance: "dark")
         let field = app.descendants(matching: .any)["olyn.input"].firstMatch
@@ -213,8 +241,8 @@ final class AskUITests: XCTestCase {
         attach("olyn-history-with-provider", app)
     }
 
-    func testOnDeviceModelAnswersWhenClaudeIsOff() {
-        let app = launch(appearance: "dark", extra: ["-olynClaudeAutomatic", "NO", "-olynOnDeviceInTests", "YES"])
+    func testOnDeviceModelAnswers() {
+        let app = launch(appearance: "dark", extra: ["-olynOnDeviceInTests", "YES"])
         let field = app.descendants(matching: .any)["olyn.input"].firstMatch
         field.tap()
         field.typeText("Сколько я потратил в этом месяце и на что больше всего?")
@@ -253,7 +281,7 @@ final class AskUITests: XCTestCase {
     }
 
     func testSalaryInPlainWordsIsSavedAsIncome() {
-        let app = launch(appearance: "dark", extra: ["-olynClaudeAutomatic", "NO", "-olynOnDeviceInTests", "YES"])
+        let app = launch(appearance: "dark", extra: ["-olynOnDeviceInTests", "YES"])
         let field = app.descendants(matching: .any)["olyn.input"].firstMatch
         field.tap()
         field.typeText("8000,25 зарплата")
@@ -280,7 +308,7 @@ final class AskUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         #endif
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-testing", "-onboarding.completed", "YES", "-olynClaudeConsent", "YES", "-olynClaudeAutomatic", "YES", "-settings.appearance", appearance,
+        app.launchArguments = ["--ui-testing", "-onboarding.completed", "YES", "-settings.appearance", appearance,
                                "-settings.mainCurrency", "PLN", "-settings.homeShowsAllAccounts", "YES"] + extra
         if large {
             app.launchArguments += ["-UIPreferredContentSizeCategoryName", UIContentSizeCategory.accessibilityExtraExtraExtraLarge.rawValue]

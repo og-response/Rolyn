@@ -65,6 +65,10 @@ enum OlynRequest: Equatable {
     case invalidExpense
     case unsupported
 
+    var hasExactReply: Bool {
+        if case .question = self { true } else { false }
+    }
+
     var savesOperations: Bool {
         switch self {
         case .expense, .expenses: true

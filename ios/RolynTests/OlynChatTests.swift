@@ -121,7 +121,7 @@ final class OlynChatTests: XCTestCase {
             saveExpense: { expense, id, current in
                 try await deps.recordOlynExpense(expense, id: id, settings: settings, stillInScope: current)
             },
-            askOnDevice: { _ in XCTFail("Typed operations must not reach the model"); return OlynClaudeReply(text: "") }
+            onDevice: .init(name: "Apple", ask: { _ in XCTFail("Typed operations must not reach the model"); return OlynReply(text: "") })
         )
         model.draft = "вчера хлеб 5, молоко 4,50 и сыр 12"
         XCTAssertEqual(model.pendingExpenses.count, 3)
@@ -143,18 +143,17 @@ final class OlynChatTests: XCTestCase {
         XCTAssertEqual(saved.first { $0.comment == "молоко" }?.money.amountMinor, 450)
     }
 
-    func testQuestionWithoutClaudeAccessGoesToTheDeviceModel() async throws {
+    func testQuestionWithoutAnOwnKeyGoesToTheDeviceModel() async throws {
         let model = OlynChatModel(
             scopeIdentity: { "demo" },
             loadContext: { _ in throw CancellationError() },
             saveExpense: { _, _, _ in throw CancellationError() },
-            askClaude: { _ in XCTFail("Voice without a subscription must not reach Claude"); return OlynClaudeReply(text: "") },
-            askOnDevice: { _ in OlynClaudeReply(text: "On device") }
+            onDevice: .init(name: "Apple", ask: { _ in OlynReply(text: "On device") })
         )
         model.draft = "How much did I spend on food this month?"
-        model.send(claudeAllowed: false)
+        model.send()
         try await waitUntilIdle(model)
-        XCTAssertEqual(model.messages.last?.content, .deviceInsight("On device"))
+        XCTAssertEqual(model.messages.last?.content, .insight("On device", by: "Apple"))
         XCTAssertEqual(model.route, .onDevice)
     }
 

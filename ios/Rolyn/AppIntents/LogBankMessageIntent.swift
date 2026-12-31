@@ -32,21 +32,18 @@ struct BankMessageNeedsNewerSystem: LocalizedError {
 @MainActor
 struct BankMessageRecorder {
     enum Failure: Error, LocalizedError {
-        case empty, noModel, needsClaudeConsent
+        case empty, noModel
 
         var errorDescription: String? {
             switch self {
             case .empty: "Rolyn received no text. In the automation, set Text to Shortcut Input."
-            case .noModel: "Apple Intelligence is off and today's Claude messages are used up."
-            case .needsClaudeConsent: "Apple Intelligence is off. Open Olyn in Rolyn and allow Claude answers first."
+            case .noModel: "Apple Intelligence is off. Turn it on, or connect your own API key in Olyn AI."
             }
         }
     }
 
-    var onDevice: ClaudeAssistant?
-    var claude: ClaudeAssistant?
-    var quota: ClaudeQuota?
-    var claudeConsented = true
+    var onDevice: OlynAssistant?
+    var ownModel: OlynAssistant?
 
     func record(_ text: String) async throws -> String {
         guard text.components(separatedBy: .newlines).contains(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) else {
@@ -54,12 +51,8 @@ struct BankMessageRecorder {
         }
         let lines = BankBalance.removed(from: text).components(separatedBy: .newlines)
         let message = OlynScreenshot.message(from: lines)
-        if let onDevice { return try await onDevice.answer(message).text }
-        guard claudeConsented else { throw Failure.needsClaudeConsent }
-        guard let claude, (quota?.remaining() ?? 1) > 0 else { throw Failure.noModel }
-        let reply = try await claude.answer(message)
-        quota?.consume()
-        return reply.text
+        guard let assistant = onDevice ?? ownModel else { throw Failure.noModel }
+        return try await assistant.answer(message).summary
     }
 
     static func live(deps: AppDependencies, settings: AppSettings) -> Self {
@@ -73,10 +66,10 @@ struct BankMessageRecorder {
             try await AssistantContext.load(deps: deps, settings: settings, history: history)
         }
         return Self(
-            onDevice: ClaudeAssistant.onDeviceAvailable ? ClaudeAssistant(engine: .onDevice, save: save, loadContext: load) : nil,
-            claude: ClaudeAssistant(engine: .claude, save: save, loadContext: load),
-            quota: ClaudeQuota(),
-            claudeConsented: OlynClaudeConsent.granted()
+            onDevice: OlynAssistant.onDeviceAvailable ? OlynAssistant(engine: .onDevice, save: save, loadContext: load) : nil,
+            ownModel: OlynConnectionStore.current.active().map {
+                OlynAssistant(engine: .connection($0), save: save, loadContext: load)
+            }
         )
     }
 }
