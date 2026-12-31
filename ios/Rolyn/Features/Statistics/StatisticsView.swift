@@ -939,10 +939,6 @@ struct StatisticsView: View {
         }) {
             PeriodPickerSheet(selected: viewModel.period) { pickedPeriod = $0 }
         }
-        .sheet(isPresented: Binding(
-            get: { viewModel.showsPaywall },
-            set: { viewModel.showsPaywall = $0 }
-        )) { ProPaywallView() }
     }
 
     private func exportPeriod() {

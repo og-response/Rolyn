@@ -429,11 +429,8 @@ final class StatisticsViewModel {
         await reload()
     }
 
-    var showsPaywall = false
-
     func previousPeriod() async {
         guard canShiftPeriod else { return }
-        guard FreeTier.isPro() else { showsPaywall = true; return }
         periodOffset -= 1
         await reload()
     }

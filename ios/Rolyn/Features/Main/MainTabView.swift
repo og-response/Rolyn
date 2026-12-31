@@ -8,7 +8,6 @@ struct MainTabView: View {
     @State private var lock = AppLock()
     @State private var lockWindow = LockWindow()
     @State private var isPrivacyCoverVisible = false
-    @State private var showsPaywall = false
     @State private var isEditingAccount = false
     @State private var applePayReviews = ApplePayReviewQueue.shared
     @State private var sharingInvitations = SharingInvitationInbox.shared
@@ -123,7 +122,6 @@ struct MainTabView: View {
                 showsVoice: settings.voiceEntry,
                 zoom: entryZoom,
                 onScan: {
-                    guard FreeTier.isPro() || FreeTier.canUse(.scan) else { showsPaywall = true; return }
                     PerformanceKit.prepareForTransactionEntry()
                     route = .scanReceipt
                 },
@@ -137,7 +135,6 @@ struct MainTabView: View {
             .padding(.horizontal, DS.Spacing.margin)
             .padding(.bottom, DS.Spacing.s)
         }
-        .sheet(isPresented: $showsPaywall) { ProPaywallView() }
         .safeAreaInset(edge: .top) {
             if sharingInvitations.isProcessing {
                 HStack(spacing: 12) {
@@ -154,7 +151,6 @@ struct MainTabView: View {
         }
         .task {
             settings.applyAppearanceToWindows()
-            if ProcessInfo.processInfo.arguments.contains("--show-paywall") { showsPaywall = true }
         }
         .onOpenURL(perform: open)
         .onChange(of: LaunchRoute.shared.url, initial: true) { _, url in

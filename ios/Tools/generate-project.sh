@@ -27,8 +27,6 @@ APP_BUNDLE_ID_VALUE="${APP_BUNDLE_ID:-}"
 DEVELOPMENT_TEAM_VALUE="${DEVELOPMENT_TEAM:-}"
 LOGO_SERVER_ANON_KEY_VALUE="${LOGO_SERVER_ANON_KEY:-}"
 LOGO_SERVER_HOST_VALUE="${LOGO_SERVER_HOST:-}"
-REVENUECAT_API_KEY_VALUE="${REVENUECAT_API_KEY:-}"
-REVENUECAT_TEST_KEY_VALUE="${REVENUECAT_TEST_KEY:-}"
 if [ -f "$ROOT/.env.local" ]; then
     while IFS= read -r line || [ -n "$line" ]; do
         case "$line" in
@@ -43,12 +41,6 @@ if [ -f "$ROOT/.env.local" ]; then
                 ;;
             LOGO_SERVER_HOST=*)
                 [ -n "$LOGO_SERVER_HOST_VALUE" ] || LOGO_SERVER_HOST_VALUE="${line#LOGO_SERVER_HOST=}"
-                ;;
-            REVENUECAT_API_KEY=*)
-                [ -n "$REVENUECAT_API_KEY_VALUE" ] || REVENUECAT_API_KEY_VALUE="${line#REVENUECAT_API_KEY=}"
-                ;;
-            REVENUECAT_TEST_KEY=*)
-                [ -n "$REVENUECAT_TEST_KEY_VALUE" ] || REVENUECAT_TEST_KEY_VALUE="${line#REVENUECAT_TEST_KEY=}"
                 ;;
         esac
     done < "$ROOT/.env.local"
@@ -91,28 +83,6 @@ if [ -n "$LOGO_SERVER_HOST_VALUE" ]; then
     export LOGO_SERVER_HOST="$LOGO_SERVER_HOST_VALUE"
 else
     unset LOGO_SERVER_HOST
-fi
-
-if [ -n "$REVENUECAT_API_KEY_VALUE" ] && [[ ! "$REVENUECAT_API_KEY_VALUE" =~ ^appl_[A-Za-z0-9]+$ ]]; then
-    printf 'REVENUECAT_API_KEY must be the App Store key (appl_...); put the Test Store key in REVENUECAT_TEST_KEY.\n' >&2
-    exit 1
-fi
-
-if [ -n "$REVENUECAT_API_KEY_VALUE" ]; then
-    export REVENUECAT_API_KEY="$REVENUECAT_API_KEY_VALUE"
-else
-    unset REVENUECAT_API_KEY
-fi
-
-if [ -n "$REVENUECAT_TEST_KEY_VALUE" ] && [[ ! "$REVENUECAT_TEST_KEY_VALUE" =~ ^test_[A-Za-z0-9]+$ ]]; then
-    printf 'REVENUECAT_TEST_KEY must be the Test Store key (test_...).\n' >&2
-    exit 1
-fi
-
-if [ -n "$REVENUECAT_TEST_KEY_VALUE" ]; then
-    export REVENUECAT_TEST_KEY="$REVENUECAT_TEST_KEY_VALUE"
-else
-    unset REVENUECAT_TEST_KEY
 fi
 
 cd "$ROOT"

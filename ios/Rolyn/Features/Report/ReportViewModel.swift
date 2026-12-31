@@ -16,7 +16,6 @@ final class ReportViewModel {
     private(set) var isLoaded = false
     private(set) var offset = 0
     private(set) var convertedCodes: [String] = []
-    var showsPaywall = false
 
     private let deps: AppDependencies
     private let settings: AppSettings
@@ -40,7 +39,6 @@ final class ReportViewModel {
     }
 
     func previous() async {
-        guard FreeTier.isPro() else { showsPaywall = true; return }
         offset -= 1
         await reload()
     }

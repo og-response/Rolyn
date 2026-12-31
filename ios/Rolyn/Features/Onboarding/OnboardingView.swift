@@ -43,13 +43,11 @@ struct OnboardingView: View {
     private enum Step: String { case intro, setup, reminders, automatic }
 
     @State private var settings = AppSettings.shared
-    @State private var store = RevenueCatManager.shared
     @State private var step = Step(rawValue: UserDefaults.standard.string(forKey: OnboardingGate.stepKey) ?? "") ?? .intro
     @State private var page = 0
     @AppStorage(OnboardingGate.balanceKey) private var balanceText = ""
     @State private var saveFailed = false
     @State private var showsCurrencyPicker = false
-    @State private var showsPaywall = false
     @State private var isFinishing = false
     @FocusState private var balanceFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -82,7 +80,6 @@ struct OnboardingView: View {
                 ))
             }
         }
-        .fullScreenCover(isPresented: $showsPaywall, onDismiss: { finish() }) { ProPaywallView() }
         .alert("Couldn't save your starting balance", isPresented: $saveFailed) {
             Button("Try again") { finish() }
             Button("Edit amount") { go(to: .setup) }
@@ -292,21 +289,17 @@ struct OnboardingView: View {
             VStack(spacing: 4) {
                 Button("Open Shortcuts") {
                     if let url = URL(string: "shortcuts://") { UIApplication.shared.open(url) }
-                    showPaywallOrFinish()
+                    finish()
                 }
                 .buttonStyle(.dsPrimary)
                 .accessibilityIdentifier("onboarding.automatic.open")
-                Button("Later") { showPaywallOrFinish() }
+                Button("Later") { finish() }
                     .font(DS.Font.system(size: 15, weight: .semibold))
                     .foregroundStyle(DS.Colors.textSecondary)
                     .frame(maxWidth: .infinity, minHeight: DS.Size.iconButton)
             }
             .padding(.horizontal, DS.Spacing.margin)
         }
-    }
-
-    private func showPaywallOrFinish() {
-        if store.hasPro { finish() } else { showsPaywall = true }
     }
 
     private func finish(savingBalance: Bool = true) {

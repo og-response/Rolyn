@@ -37,11 +37,9 @@ Rolyn is an open-source finance app for iPhone, iPad and Mac. It shows how much 
 - Import CSV, Excel, JSON, OFX and QIF. Export to CSV, PDF or an encrypted file.
 - Face ID keeps the app closed to others.
 
-## Free and Pro
+## Free
 
-The free version covers 2 workspaces, 5 accounts, 2 recurring payments, 3 card rules, 5 receipt scans, 5 voice entries and statistics for the last 30 days. Pro removes these limits; unlimited voice needs the monthly or yearly plan.
-
-All the code is here, Pro included. A build of your own has no purchases, so it keeps the free limits.
+Rolyn has no paid version, no limits and no ads. If it helps you, you can buy me a coffee in Settings. It unlocks nothing, because everything is already open.
 
 ## Privacy
 
@@ -51,7 +49,7 @@ There is no Rolyn account, no bank login and no ads. Your records stay on your d
 - The logo of a shop, by its name, when the app has none. You can turn this off.
 - A speech model from GitHub, once, if you use voice on iOS 18 to 25. What you say is recognised on the device.
 - An answer from the AI service you connected with your own key. It gets your question and the figures it needs.
-- Your purchase of Rolyn Pro. RevenueCat checks it under the ID that iCloud gives you in this app, without your name or email.
+- The price of a coffee, from the App Store, when you open that screen. Apple takes the payment.
 
 [ios/ASK.md](ios/ASK.md) describes the assistant and [ios/SHARING.md](ios/SHARING.md) the shared workspaces.
 

@@ -2,7 +2,6 @@ import SwiftUI
 
 struct EntryChips: View {
     @Bindable var viewModel: AddTransactionViewModel
-    let onNeedsPro: () -> Void
 
     var body: some View {
         ControlGlassGroup(spacing: DS.Spacing.s) {
@@ -83,13 +82,7 @@ struct EntryChips: View {
     private func option(_ title: String, _ value: AddTransactionViewModel.Recurrence) -> some View {
         Button {
             HapticsEngine.shared.keyTap()
-            Task {
-                if value != .none, viewModel.recurrence == .none, !(await viewModel.canAddRecurring()) {
-                    onNeedsPro()
-                    return
-                }
-                viewModel.recurrence = value
-            }
+            viewModel.recurrence = value
         } label: {
             if viewModel.recurrence == value {
                 Label(title, systemImage: "checkmark")

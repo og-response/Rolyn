@@ -882,15 +882,6 @@ final class AddTransactionViewModel {
         }
     }
 
-    func canAddRecurring() async -> Bool {
-        guard !FreeTier.isPro() else { return true }
-        guard deps.isStoreReady, let scope = try? await deps.activeScope() else { return false }
-        let ids = Set(scope.accounts.map(\.id))
-        let rules = (try? await deps.recurringRules.all().filter { ids.contains($0.accountId) }.count) ?? 0
-        let subscriptions = (try? await deps.subscriptions.subscriptionItems(workspaceId: scope.workspace.id).count) ?? 0
-        return rules + subscriptions < FreeTier.recurringPayments
-    }
-
     func saveRecurringRuleIfNeeded(for transaction: Transaction) async {
         guard recurrence != .none, editingTransaction == nil, deps.isStoreReady else { return }
         if case .transfer = transaction.kind { return }

@@ -5,7 +5,6 @@ struct SubscriptionsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: SubscriptionsViewModel
     @State private var showForm = false
-    @State private var showsPaywall = false
     @State private var openSwipeRow: UUID?
     private let deps: AppDependencies
     private let isPushed: Bool
@@ -52,7 +51,6 @@ struct SubscriptionsView: View {
                 .clipped()
             }
         }
-        .sheet(isPresented: $showsPaywall) { ProPaywallView() }
         .sheet(isPresented: $showForm) {
             SubscriptionFormView(
                 defaultCurrency: viewModel.draftCurrency,
@@ -68,7 +66,7 @@ struct SubscriptionsView: View {
     }
 
     private func startCreate() {
-        if viewModel.canAddRecurring { showForm = true } else { showsPaywall = true }
+        showForm = true
     }
 
     private var emptyState: some View {
