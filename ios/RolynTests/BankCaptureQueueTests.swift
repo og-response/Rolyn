@@ -79,7 +79,7 @@ final class BankCaptureQueueTests: XCTestCase {
 
     func testReaderSaysThePaymentIsWaiting() async throws {
         let reader = BankNotificationReader(
-            extract: { _ in BankNotificationOperation(isOperation: true, amount: "24,50", currency: "PLN", merchant: "Bolt", isIncome: false) },
+            extract: { _ in [BankNotificationOperation(isOperation: true, amount: "24,50", merchant: "Bolt", isIncome: false)] },
             save: { _ in throw BankCapture.Queued() })
         let reply = try await reader.record("24,50 PLN w BOLT.EU")
         XCTAssertEqual(reply, "Received 24.5 PLN · Bolt. It is saved when Rolyn opens.")

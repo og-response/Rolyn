@@ -6,12 +6,12 @@ import XCTest
 final class BankMessageIntentTests: XCTestCase {
     private var saved: [OlynRequest.Expense] = []
 
-    private func assistant(_ engine: OlynAssistant.Engine) -> OlynAssistant {
-        OlynAssistant(engine: engine, save: { [unowned self] operation in
+    private var reader: BankNotificationReader {
+        BankNotificationReader(extract: BankNotificationReader.onDevice, save: { [unowned self] operation in
             saved.append(operation)
             return OlynExpenseReceipt(id: UUID(), title: operation.title, money: operation.money, accountName: "Test",
                                       categoryName: nil, categoryIcon: "receipt", categoryColor: 0, isIncome: operation.isIncome)
-        }, loadContext: { _ in throw CancellationError() })
+        })
     }
 
     func testEmptyTextIsRejected() async {
@@ -32,12 +32,30 @@ final class BankMessageIntentTests: XCTestCase {
         }
     }
 
-    func testAppleModelRecordsTheBlikPaymentFromAnSms() async throws {
+    func testAppleModelRecordsPaymentsFromBankMessages() async throws {
         try LiveAppleModel.require()
-        let sms = "mBank: Platnosc BLIK 45,99 PLN w ZABKA Z1234 Warszawa. Dostepne 1 204,10 PLN"
-        _ = try await BankMessageRecorder(onDevice: assistant(.onDevice)).record(sms)
-        XCTAssertEqual(saved.count, 1, "\(saved)")
-        XCTAssertEqual(saved.first?.money.decimalValue, Decimal(string: "45.99"))
-        XCTAssertEqual(saved.first?.isIncome, false)
+        let messages: [(String, [Int], Bool)] = [
+            ("mBank: Platnosc BLIK 45,99 PLN w ZABKA Z1234 Warszawa. Dostepne 1 204,10 PLN", [4599], false),
+            ("Transakcja karta *1234 na kwote 32,40 zl w LIDL KRAKOW. Saldo: 820,15 zl", [3240], false),
+            ("Potwierdzenie platnosci BLIK: 67,00 PLN, odbiorca KINO MURANOW.", [6700], false),
+            ("Platnosc karta 12,30 PLN w COSTA COFFEE. Platnosc karta 58,90 PLN w ROSSMANN.", [1230, 5890], false),
+            ("Wplyw na konto: 2 500,00 PLN od JAN KOWALSKI. Tytul: zwrot. Saldo 3 100,00 PLN", [250_000], true),
+        ]
+        for (text, amounts, isIncome) in messages {
+            saved = []
+            _ = try await BankMessageRecorder(onDevice: reader).record(text)
+            XCTAssertEqual(saved.map(\.money.amountMinor), amounts, text)
+            XCTAssertEqual(Set(saved.map(\.isIncome)), [isIncome], text)
+        }
+    }
+
+    func testAppleModelRecordsNothingFromCodesAndReminders() async throws {
+        try LiveAppleModel.require()
+        for text in ["Kod SMS 482913 do potwierdzenia platnosci 45,99 PLN w ZABKA. Nie podawaj go nikomu.",
+                     "Transakcja odrzucona: 45,99 PLN w ZABKA. Brak srodkow.",
+                     "Przypomnienie: rata 320,00 PLN zostanie pobrana 5 stycznia.", "Saldo na koncie: 1 204,10 PLN."] {
+            _ = try await BankMessageRecorder(onDevice: reader).record(text)
+            XCTAssertTrue(saved.isEmpty, text)
+        }
     }
 }

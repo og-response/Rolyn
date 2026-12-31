@@ -4,7 +4,7 @@ import Foundation
 struct LogBankMessageIntent: AppIntent {
     static var title: LocalizedStringResource = "Log Bank Message"
     static var description = IntentDescription(
-        "Olyn reads a bank SMS or notification text and saves each payment, BLIK, transfer or salary in it. In a Message automation, set Text to Shortcut Input."
+        "Reads a bank SMS or notification text and saves each payment, BLIK, transfer or salary in it. In a Message automation, set Text to Shortcut Input."
     )
     static var openAppWhenRun = false
 
@@ -42,17 +42,17 @@ struct BankMessageRecorder {
         }
     }
 
-    var onDevice: OlynAssistant?
+    var onDevice: BankNotificationReader?
     var ownModel: OlynAssistant?
 
     func record(_ text: String) async throws -> String {
         guard text.components(separatedBy: .newlines).contains(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) else {
             throw Failure.empty
         }
+        if let onDevice { return try await onDevice.record(text) }
+        guard let ownModel else { throw Failure.noModel }
         let lines = BankBalance.removed(from: text).components(separatedBy: .newlines)
-        let message = OlynScreenshot.message(from: lines)
-        guard let assistant = onDevice ?? ownModel else { throw Failure.noModel }
-        return try await assistant.answer(message).summary
+        return try await ownModel.answer(OlynScreenshot.message(from: lines)).summary
     }
 
     static func live(deps: AppDependencies, settings: AppSettings) -> Self {
@@ -66,7 +66,7 @@ struct BankMessageRecorder {
             try await AssistantContext.load(deps: deps, settings: settings, history: history)
         }
         return Self(
-            onDevice: OlynAssistant.onDeviceAvailable ? OlynAssistant(engine: .onDevice, save: save, loadContext: load) : nil,
+            onDevice: OlynAssistant.onDeviceAvailable ? BankNotificationReader(extract: BankNotificationReader.onDevice, save: save) : nil,
             ownModel: OlynConnectionStore.current.active().map {
                 OlynAssistant(engine: .connection($0), save: save, loadContext: load)
             }
