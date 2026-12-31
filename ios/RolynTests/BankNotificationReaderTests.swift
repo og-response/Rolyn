@@ -62,7 +62,10 @@ final class BankNotificationReaderTests: XCTestCase {
                      "This is to confirm your payment of EUR 20.00", "Код операции 1234: оплата 200,00 грн",
                      "EUR 9.90 paid at BOOK HOUSE. If you did not approve this, call us",
                      "Zaplacono 320,00 PLN w STREAMIO. Kolejna rata zostanie pobrana 5 lutego",
-                     "Zamowienie anulowane. Zwrot 59,99 PLN od KSIEGARNIA LUNA", "Zwrot 59,99 PLN za anulowane zamowienie"] {
+                     "Zamowienie anulowane. Zwrot 59,99 PLN od KSIEGARNIA LUNA", "Zwrot 59,99 PLN za anulowane zamowienie",
+                     "Blokada 24,50 PLN w KSIEGARNIA LUNA", "Zaplacono 45,00 PLN. Do zaplaty zostalo 100,00 PLN", "Zaplacono z limitu 45,00 PLN w KINO LUNA",
+                     "Parking 6,00 PLN, bilet 2,20 PLN: oplacone karta",
+                     "Pre-authorisation of EUR 80.00 was released. EUR 75.00 was charged by HOTEL ALPINA"] {
             XCTAssertFalse(BankNotificationReader.isNotYetAPayment(text), text)
         }
         for text in ["Kod SMS 482913 do potwierdzenia płatności 45,99 PLN w ZABKA", "Your one-time code is 482913 for EUR 12.50 at Lidl",
@@ -71,7 +74,18 @@ final class BankNotificationReaderTests: XCTestCase {
                      "EUR 12.50 will be charged on 5 January", "Rata 320,00 PLN dla LUNA SP. Z O.O. zostanie pobrana 5 stycznia",
                      "Prosimy potwierdzić transakcję 24,50 PLN", "Нужно подтвердить оплату 24,50 PLN",
                      "Щоб підтвердити оплату 240,00 грн, відкрийте застосунок", "Код: 482913. Оплата 24,50 PLN",
-                     "Open the app to confirm EUR 12.50", "Transakcja 45,99 PLN w KINO LUNA zostala anulowana"] {
+                     "Open the app to confirm EUR 12.50", "Transakcja 45,99 PLN w KINO LUNA zostala anulowana",
+                     "Pre-authorisation of EUR 80.00 at HOTEL ALPINA was released", "Blokada 80,00 PLN w HOTEL MIRA zostala zwolniona",
+                     "Zwolniono blokade 80,00 PLN, HOTEL MIRA", "Блокування 500,00 грн знято",
+                     "Invoice 2026/12 for EUR 120.00 is ready. Pay by 10 January", "Маєте борг 540,00 грн, сплатіть до 5 січня",
+                     "Od 1 lutego oplata za karte wyniesie 7,00 PLN", "Zmiana limitu wyplat na 1 000,00 PLN zostala zapisana",
+                     "New subscription price from February: EUR 12.99 per month",
+                     "Masz niezaplacona fakture na 164,20 PLN", "Minimum payment EUR 25.00 is due 15 January",
+                     "Prosba o platnosc 45,00 PLN od MARTA LIS czeka na Ciebie", "Win EUR 500.00! Reply YES",
+                     "Haslo do platnosci 88,00 PLN: 551203", "Kod do wyplaty 200,00 PLN: 551203",
+                     "Zaloguj sie i odbierz zwrot 200,00 PLN", "Kod 551203 potwierdza przelew 60,00 PLN",
+                     "Odbierz 50,00 PLN za polecenie konta", "Oszczedz 100,00 PLN na zakupach w RTV LUNA",
+                     "Dostaniesz 30,00 PLN zwrotu za pierwsza platnosc telefonem", "Czy to Ty? Platnosc 700,00 PLN w RTV LUNA. Odpisz TAK lub NIE", "Odsetki od lokaty wyniosa 45,00 PLN"] {
             XCTAssertTrue(BankNotificationReader.isNotYetAPayment(text), text)
         }
     }
@@ -149,6 +163,11 @@ final class BankNotificationReaderTests: XCTestCase {
         let fee = try await savedAmounts("Platnosc 25,00 USD w BOOK HOUSE, prowizja 2,00 PLN.",
                                          [payment("25,00", "Book House"), payment("2,00", "Book House")])
         XCTAssertEqual(fee, ["2500 USD", "200 PLN"])
+        var home = reader { [self] _ in [payment("40,00", "Hotel Mira"), payment("172,80", ""), payment("3,00", "")] }
+        home.accountCurrency = { .pln }
+        saved = []
+        _ = try await home.record("Platnosc karta 40,00 EUR w HOTEL MIRA. Przeliczono na 172,80 PLN. Prowizja 3,00 PLN.")
+        XCTAssertEqual(saved.map(\.money.amountMinor), [17_280, 300])
     }
 
     func testMoneySentToAPersonIsNotIncomeAndMoneyBackIs() async throws {
@@ -200,6 +219,94 @@ final class BankNotificationReaderTests: XCTestCase {
             let amounts = try await savedAmounts(text, operations)
             XCTAssertEqual(amounts, Array(repeating: "440 PLN", count: count), text)
         }
+    }
+
+    private func savedWithoutTheModel(_ text: String) async throws -> [String] {
+        saved = []
+        _ = try await reader { _ in throw BankNotificationReader.Failure.unreadable }.record(text)
+        return saved.map { "\($0.isIncome ? "+" : "")\($0.money.amountMinor) \($0.money.currency.code) \($0.title)" }
+    }
+
+    func testAClearMessageIsSavedEvenIfTheModelRefusesIt() async throws {
+        let messages = [
+            ("Pobrano oplate 12,00 PLN za prowadzenie rachunku.", ["1200 PLN Bank"]),
+            ("Obciazenie 410,00 PLN, CZYNSZ LIPOWA. Saldo rachunku po operacji: -120,00 PLN", ["41000 PLN CZYNSZ LIPOWA"]),
+            ("Withdrawal of GBP 60.00 at ATM MARKET SQUARE. ATM fee GBP 1.75.", ["6000 GBP ATM MARKET SQUARE", "175 GBP Bank"]),
+            ("Przelew przychodzacy 85,00 PLN od EWA MAK", ["+8500 PLN EWA MAK"]),
+            ("Karta *1190: 19,90 PLN DROGERIA MALWA 30.12.2026 17:22", ["1990 PLN DROGERIA MALWA"]),
+        ]
+        for (text, expected) in messages {
+            let result = try await savedWithoutTheModel(text)
+            XCTAssertEqual(result, expected, text)
+        }
+    }
+
+    func testAnUnclearMessageThatTheModelRefusesSavesNothing() async throws {
+        for text in ["Payment of EUR 45.00 at BOOK HOUSE failed.", "Platnosc 24,50 PLN nie powiodla sie.", "Wez kredyt do 50 000,00 PLN!",
+                     "Zaplaciles 45,00 PLN, zostalo 500,00 PLN", "Kod rabatowy na 20,00 PLN"] {
+            do {
+                let result = try await savedWithoutTheModel(text)
+                XCTFail("\(text) saved \(result)")
+            } catch BankNotificationReader.Failure.unreadable {}
+        }
+    }
+
+    func testAFeeInItsOwnSentenceIsSavedEvenIfTheModelMissesIt() async throws {
+        let withFee = try await savedAmounts("Wyplata 200,00 PLN bankomat LIPOWA 5. Prowizja 5,00 PLN.", [payment("200,00", "Bankomat")])
+        XCTAssertEqual(withFee, ["20000 PLN", "500 PLN"])
+    }
+
+    func testASecondAmountWithoutAShopOrAPaymentWordIsNotAPayment() async throws {
+        let result = try await savedAmounts("Zakup 36,00 PLN KOLEJ LIPA. Na koncie masz 512,30 PLN.", [payment("36,00", "Kolej Lipa"), payment("512,30", "")])
+        XCTAssertEqual(result, ["3600 PLN"])
+        let both = try await savedAmounts("Zakup 36,00 PLN KOLEJ LIPA. Bilet 4,40 PLN TRAMWAJE.", [payment("36,00", "Kolej Lipa"), payment("4,40", "Tramwaje")])
+        XCTAssertEqual(both, ["3600 PLN", "440 PLN"])
+    }
+
+    func testAClearPaymentIsSavedEvenIfTheModelTakesTheWrongNumberOrNone() async throws {
+        let wrongNumber = try await savedAmounts("Zaakceptowano platnosc karta 1190. Zaplacono 61,30 PLN, OPTYK LIPA.", [payment("1190", "Optyk Lipa")])
+        XCTAssertEqual(wrongNumber, ["6130 PLN"])
+        let none = try await savedAmounts("Przyszly pieniadze: 420,00 PLN od ZOFIA KOT.", [])
+        XCTAssertEqual(none, ["+42000 PLN"])
+        let notDone = try await savedAmounts("Platnosc 45,99 PLN w KINO LUNA", [])
+        XCTAssertEqual(notDone, [])
+    }
+
+    func testAnAmountInAnotherSentenceNeedsItsOwnShopOrPaymentWord() async throws {
+        let shop = "Kiosk Luna"
+        let onAccount = try await savedAmounts("KIOSK LUNA: GBP 80.00 paid. On your account: GBP 412.00.", [payment("80.00", shop), payment("412.00", shop)])
+        XCTAssertEqual(onAccount, ["8000 GBP"])
+        let sameSentence = try await savedAmounts("KIOSK LUNA: GBP 80.00 and GBP 12.00 paid", [payment("80.00", shop), payment("12.00", shop)])
+        XCTAssertEqual(sameSentence, ["8000 GBP", "1200 GBP"])
+        let ownShop = try await savedAmounts("KIOSK LUNA GBP 80.00 paid\nCAFE MALLOW GBP 12.00", [payment("80.00", shop), payment("12.00", "Cafe Mallow")])
+        XCTAssertEqual(ownShop, ["8000 GBP", "1200 GBP"])
+    }
+
+    func testTheModelIsAskedAgainOnlyWhenTheTextDoesNotSayThatMoneyMoved() async throws {
+        let messages: [(String, String, [String], [Int])] = [
+            ("Nowa kolekcja w RTV LUNA juz od 100,00 PLN!", "100,00", ["Nowa kolekcja w RTV LUNA juz od 100,00 PLN!"], []),
+            ("EUR 3.80 KIOSK MALLOW card 1190", "3.80", ["EUR 3.80 KIOSK MALLOW card 1190"], [380]),
+            ("Zaplacono 45,00 PLN w KINO LUNA", "45,00", [], [4500]),
+        ]
+        for (text, amount, expected, minors) in messages {
+            saved = []
+            var questions: [String] = []
+            var bank = reader { [self] _ in [payment(amount, "Luna")] }
+            bank.hasMoneyMoved = { question in
+                questions.append(question)
+                return !question.hasPrefix("Nowa kolekcja")
+            }
+            _ = try await bank.record(text)
+            XCTAssertEqual(questions, expected, text)
+            XCTAssertEqual(saved.map(\.money.amountMinor), minors, text)
+        }
+    }
+
+    func testAConversionThatTheModelLeavesOutIsStillUsed() async throws {
+        var bank = reader { [self] _ in [payment("12,00", "Cafe Berlin")] }
+        bank.accountCurrency = { .pln }
+        _ = try await bank.record("Zaplacono 12,00 EUR w CAFE BERLIN, po kursie 4,33 to 51,96 PLN.")
+        XCTAssertEqual(saved.map(\.money), [Money(amountMinor: 5196, currency: .pln)])
     }
 
     func testASalaryIsRecognisedByTheMessage() async throws {
@@ -278,8 +385,8 @@ final class BankNotificationReaderTests: XCTestCase {
             return [BankNotificationOperation(isOperation: true, amount: "1 204,10", merchant: "Zabka", isIncome: false)]
         }.record(text)
         XCTAssertFalse(seen.joined().contains("1 204,10"))
-        XCTAssertTrue(saved.isEmpty)
-        XCTAssertEqual(reply, "No amount with a currency in this message. Nothing saved.")
+        XCTAssertEqual(saved.map(\.money.amountMinor), [4599])
+        XCTAssertEqual(reply, "Saved 45.99 PLN · ZABKA")
     }
 
     func testPaymentNextToABalanceIsSavedWithoutTheBalance() async throws {

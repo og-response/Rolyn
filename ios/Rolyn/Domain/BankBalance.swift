@@ -1,12 +1,14 @@
 import Foundation
 
 enum BankBalance {
-    private static let keyword = #"(?<!\p{L})(?<!new )(?:dost[eę]pne(?:\s+[sś]rodki)?|saldo|available|balance|остаток|баланс|доступно|залишок)(?!\p{L})"#
-    private static let amount = #"\d[\d  ]*(?:[.,]\d{1,2})?"#
-    private static let currency = #"(?:[A-Za-z]{3}\b|zł|€|\$|£)"#
+    private static let keyword = #"(?<!\p{L})(?<!new )(?:dost[eę]pne(?:\s+[sś]rodki)?|dost\.(?:\s+[sś]r(?:odki|\.))?|saldo|available|avail\.|avl\.?|balance|bal\.|остаток|баланс|доступно|дост\.|залишок|z[uů]statek|kontostand|verfügbar|disponible|solde|pozosta[łl]o|remaining|(?:left|funds|[sś]rodki)(?=:))(?!\p{L})"#
+    private static let amount = #"(?:\d{1,3}(?:[ \u00A0\u202F.,'’]\d{3}(?!\d))+|\d+)(?:[.,]\d{1,2})?"#
+    private static let currency = #"(?:[A-Za-z]{3}\b|zł|zl\b|kč|грн|US\$|€|\$|£)"#
+    private static let between = #"(?:\s+(?:\p{L}+|rach\.|[*x]*\d{4}(?=[\s:]))){0,3}\s*:?\s*"#
+    private static let sign = #"(?:[+\-−]\s*)?"#
 
     private static let afterKeyword = regex(
-        "(?:\(keyword))(?:\\s+\\p{L}+){0,2}\\s*:?\\s*(?:\(currency)\\s*)?(\(amount)(?:\\s*\(currency))?)"
+        "(?:\(keyword))\(between)(\(sign)(?:\(currency)\\s*)?\(sign)\(amount)(?:\\s*\(currency))?)"
     )
     private static let beforeKeyword = regex("(\(amount)(?:\\s*\(currency))?)\\s*(?:\(keyword))")
     private static let amounts = regex(amount)

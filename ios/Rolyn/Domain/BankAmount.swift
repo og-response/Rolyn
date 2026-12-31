@@ -1,10 +1,13 @@
 import Foundation
 
 struct BankAmount: Equatable {
-    let money: Money
+    private(set) var money: Money
     let sentence: String
     let isIncome: Bool?
     private(set) var converted: Money?
+    let place: String
+    private let endings: [Decimal]
+    private let wordBefore: String
     private let line: Int
     private let range: NSRange
 
@@ -22,8 +25,13 @@ struct BankAmount: Equatable {
             let hasPlus = source.substring(with: before).trimmingCharacters(in: .whitespaces).hasSuffix("+")
                 || source.substring(with: reading.whole).contains("+")
             let words = source.substring(with: sentence)
+            let after = NSRange(location: reading.whole.upperBound, length: max(0, sentence.upperBound - reading.whole.upperBound))
+            let groups = source.substring(with: reading.digits).split(whereSeparator: \.isWhitespace)
             var amount = BankAmount(money: money, sentence: words,
                                     isIncome: isFirst ? BankMessageWords.isIncome(words) ?? (hasPlus ? true : nil) : nil,
+                                    place: place.firstMatch(in: text, range: after).map { source.substring(with: $0.range(at: 1)) } ?? "",
+                                    endings: groups.indices.dropFirst().compactMap { number(groups[$0...].joined()) },
+                                    wordBefore: wordAtEnd(of: source.substring(with: before)),
                                     line: source.substring(to: sentence.location).components(separatedBy: "\n").count,
                                     range: reading.whole)
             if let last = amounts.last, last.converted == nil, last.money.currency != currency, last.range.upperBound <= reading.whole.location,
@@ -37,11 +45,14 @@ struct BankAmount: Equatable {
         return amounts
     }
 
-    static func take(_ amount: String, from written: inout [BankAmount]) -> BankAmount? {
+    static func take(_ amount: String, at merchant: String = "", from written: inout [BankAmount]) -> BankAmount? {
         guard let wanted = number(amount), wanted > 0 else { return nil }
         let isWhole = !amount.contains { $0 == "," || $0 == "." }
-        let sameUnits = written.filter { isWhole && $0.money.decimalValue >= wanted && $0.money.decimalValue < wanted + 1 }
-        guard let match = written.first(where: { $0.money.decimalValue == wanted }) ?? (sameUnits.count == 1 ? sameUnits[0] : nil)
+        let isWanted = { (value: Decimal) in value == wanted || (isWhole && value >= wanted && value < wanted + 1) }
+        let only = { (found: [BankAmount]) in found.count == 1 ? found[0] : nil }
+        guard let match = written.first(where: { $0.money.decimalValue == wanted })
+                ?? only(written.filter { isWanted($0.money.decimalValue) })
+                ?? only(written.compactMap { amount in amount.endings.first(where: isWanted).flatMap { amount.read(as: $0, at: merchant) } })
         else { return nil }
         written.removeAll {
             NSIntersectionRange($0.range, match.range).length > 0 || ($0.money == match.converted && $0.converted == match.money)
@@ -66,6 +77,21 @@ struct BankAmount: Equatable {
         let hasFraction = pieces.count > 1 && last.count <= 2
         let units = (hasFraction ? pieces.dropLast() : pieces[...]).joined()
         return OlynRequest.decimal(hasFraction ? "\(units).\(last)" : units)
+    }
+
+    private func read(as ending: Decimal, at merchant: String) -> BankAmount? {
+        if wordBefore.isEmpty || BankMessageWords.introducesAmount(wordBefore) { return self }
+        guard !MerchantWords.significant(in: wordBefore).isDisjoint(with: MerchantWords.significant(in: merchant)),
+              let money = Money(validating: ending, currency: money.currency) else { return nil }
+        var amount = self
+        amount.money = money
+        return amount
+    }
+
+    private static func wordAtEnd(of text: String) -> String {
+        guard text.last?.isWhitespace == true, let word = text.split(whereSeparator: \.isWhitespace).last,
+              word.last?.isLetter == true else { return "" }
+        return String(word)
     }
 
     private var words: String { sentence.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)) }
@@ -97,9 +123,12 @@ struct BankAmount: Equatable {
         OlynRequest.currency(aliases[token.lowercased()] ?? token)
     }
 
+    private static let place = try! NSRegularExpression(
+        pattern: #"(?:^\s+|[,;]\s*|(?<!\p{L})(?:w|do|dla|od|at|to|by|from|в|у|від|от|для)\s+)(\p{Lu}[\p{Lu}\d&'’*\-]{2,}(?:\s+(?!\d+[.:/])[\p{Lu}\d][\p{Lu}\d&'’*\-]*(?!\p{L}))*)(?!\p{L})"#
+    )
     private static let aliases = ["zl": "PLN", "грн": "UAH", "us$": "USD"]
     private static let sign = #"\s*[+\-−]?\s*"#
-    private static let digits = #"(?<![\d.,*])(?<!\d[:/\-])((?>(?:\d{1,3}(?:[ \u00A0\u202F.,'’]\d{3}(?!\d))+|\d+)(?:[.,]\d{1,2})?))(?!\d)"#
+    private static let digits = #"(?<![\d.,*])(?<!\d[:/\-])((?>(?:(?<!(?i:\b(?:nr|no|numer|number|номер)\.?\s))\d{1,3}(?:[ \u00A0\u202F.,'’]\d{3}(?!\d))+|\d+)(?:[.,]\d{1,2})?))(?!\d)"#
     private static let token = {
         let everyday = CurrencyCatalog.quickPicks.entries.map(\.code)
         let others = CurrencyCatalog.all.map(\.code).filter { !everyday.contains($0) }

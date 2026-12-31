@@ -48,6 +48,10 @@ final class BankMessageIntentTests: XCTestCase {
             ("Purchase of US$23.75 at GREEN GROCER on card 9876.", [2375], false),
             ("Konto osobiste: +2 500,00 PLN od JAN KOWALSKI", [250_000], true),
             ("Platnosc BLIK 45,99 PLN w KINO LUNA zostala zwrocona.", [4599], true),
+            ("Pobrano oplate 12,00 PLN za prowadzenie rachunku.", [1200], false),
+            ("Nr 12 150,00 PLN KSIEGARNIA LUNA platnosc karta.", [15_000], false),
+            ("Зарахування +1 200,00 грн від ОЛЕНА К.", [120_000], true),
+            ("Autoryzacja: 129,00 PLN; KINO LUNA; dost. 2 300,50 PLN", [12_900], false),
         ]
         for (text, amounts, isIncome) in messages {
             saved = []

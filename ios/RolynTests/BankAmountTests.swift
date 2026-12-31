@@ -76,6 +76,33 @@ final class BankAmountTests: XCTestCase {
         XCTAssertEqual(BankAmount.written(in: "Platnosc 10,00 EUR w KINO, 43,21 PLN w KIOSK").map(\.converted), [nil, nil])
     }
 
+    func testANumberInFrontOfTheAmountIsNotPartOfIt() {
+        XCTAssertEqual(amounts("Nr 12 150,00 PLN KSIEGARNIA LUNA"), ["150 PLN"])
+        XCTAssertEqual(amounts("Payment no. 77 120.00 EUR to BOOK HOUSE"), ["120 EUR"])
+        XCTAssertEqual(amounts("Obciazenie 12 480,00 PLN"), ["12480 PLN"])
+    }
+
+    func testAnAmountThatTheModelCutsIsReadWhole() {
+        for text in ["Зарахування +1 200,00 грн від ОЛЕНА К.", "Зарахування 1 200,00 грн від ОЛЕНА К."] {
+            var written = BankAmount.written(in: text)
+            XCTAssertEqual(BankAmount.take("200,00", at: "Олена К.", from: &written)?.money, Money(amountMinor: 120_000, currency: CurrencyCatalog.currency(code: "UAH")), text)
+        }
+        var order = BankAmount.written(in: "Zlecenie stale 1 150,00 PLN do SPOLDZIELNIA LIPA")
+        XCTAssertEqual(BankAmount.take("150", at: "Spoldzielnia Lipa", from: &order)?.money, Money(amountMinor: 115_000, currency: .pln))
+        var ticket = BankAmount.written(in: "Za bilet 12 150,00 PLN")
+        XCTAssertNil(BankAmount.take("150,00", at: "Kino", from: &ticket))
+        var shop = BankAmount.written(in: "Platnosc karta KIOSK LUNA 34 150,00 PLN")
+        XCTAssertEqual(BankAmount.take("150,00", at: "Kiosk Luna", from: &shop)?.money, Money(amountMinor: 15_000, currency: .pln))
+        var unclear = BankAmount.written(in: "Platnosc LIPOWA 12 150,00 PLN")
+        XCTAssertNil(BankAmount.take("150,00", at: "Kiosk", from: &unclear))
+    }
+
+    func testTheShopIsTheNameInCapitalsAfterTheAmount() {
+        XCTAssertEqual(BankAmount.written(in: "Obciazenie 410,00 PLN, CZYNSZ LIPOWA. Saldo").map(\.place), ["CZYNSZ LIPOWA"])
+        XCTAssertEqual(BankAmount.written(in: "Withdrawal of GBP 60.00 at ATM MARKET SQUARE").map(\.place), ["ATM MARKET SQUARE"])
+        XCTAssertEqual(BankAmount.written(in: "Pobrano oplate 12,00 PLN za prowadzenie rachunku").map(\.place), [""])
+    }
+
     func testTheDirectionComesFromTheSentence() {
         let expected: [(String, [Bool?])] = [
             ("Zwrot pozyczki 200,00 PLN do ANNA NOWAK", [false]),
@@ -83,6 +110,24 @@ final class BankAmountTests: XCTestCase {
             ("Zwrot pozyczki 200,00 PLN", [nil]),
             ("Zwrot 59,99 PLN od KSIEGARNIA LUNA, prowizja 2,00 PLN", [true, nil]),
             ("Refund of EUR 35.00 to your card", [true]),
+            ("Przelew przychodzacy 85,00 PLN od EWA MAK", [true]),
+            ("You received EUR 40.00 from ANNA LIND", [true]),
+            ("You received an invoice for EUR 40.00", [nil]),
+            ("ANNA LIND sent you EUR 15.00", [true]),
+            ("Mamy Twoj przelew od JAN LIS: 150,00 PLN", [true]),
+            ("Na rachunek 1190 wplynal przelew 95,00 PLN", [true]),
+            ("Salary EUR 2,310.00 credited, NORTHWIND GMBH", [true]),
+            ("SKLEP LUNA oddal 72,00 PLN na Twoja karte", [true]),
+            ("Wynagrodzenie 3 000,00 PLN do JAN LIS wykonane", [nil]),
+            ("Pobrano odsetki 18,20 PLN od kredytu", [nil]),
+            ("Purchase of EUR 20.00 from BOOK HOUSE", [nil]),
+            ("Payment received: EUR 320.00 from KLARA HOLM", [true]),
+            ("Payment received: EUR 20.00 to STREAMIO", [nil]),
+            ("Przelew BLIK 25,00 PLN od MARTA LIS zaksiegowany", [true]),
+            ("Transfer of EUR 75.00 from your account to OLA LIS", [nil]),
+            ("Przelew 90,00 PLN do JAN LIS wykonany", [nil]),
+            ("Wplata wlasna 400,00 PLN we wplatomacie", [true]),
+            ("Поповнення телефону 100,00 грн", [nil]),
             ("Konto osobiste: +2 500,00 PLN od JAN KOWALSKI", [true]),
             ("Wyplata 100,00 PLN (+5,00 PLN prowizji)", [nil, nil]),
             ("Platnosc BLIK 45,99 PLN w KINO LUNA zostala zwrocona", [true]),
