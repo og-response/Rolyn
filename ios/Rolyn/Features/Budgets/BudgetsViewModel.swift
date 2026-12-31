@@ -41,6 +41,8 @@ final class BudgetsViewModel {
         var dueRatio: Double
         var isOver: Bool
         var isAheadOfPace: Bool
+
+        var title: String { isOver ? "Over by" : "Left" }
     }
 
     struct Section: Identifiable, Hashable {
@@ -130,13 +132,17 @@ final class BudgetsViewModel {
             self.categories = categories
             self.budgets = budgets
             targets = BudgetTarget.index(categories)
-            periodTitle = Self.title(range, offset: offset, now: now, settings: periodSettings)
+            periodTitle = BudgetCopy.period(range, offset: offset, now: now, settings: periodSettings)
             paceRatio = BudgetEngine.paceRatio(range: range, now: now, calendar: calendar)
             rows = progress.compactMap(makeRow)
             sections = makeSections()
-            overview = rows.isEmpty ? nil : makeOverview(
+            overview = rows.isEmpty ? nil : Overview(
                 BudgetEngine.summary(progress),
-                daysLeft: BudgetEngine.allowanceDays(range: range, now: now, calendar: calendar)
+                count: rows.count,
+                pace: paceRatio,
+                daysLeft: BudgetEngine.allowanceDays(range: range, now: now, calendar: calendar),
+                isCurrentPeriod: isCurrentPeriod,
+                currency: currency
             )
             refreshAvailableTargets()
             isLoaded = true
@@ -191,14 +197,6 @@ final class BudgetsViewModel {
 
     // MARK: - Private
 
-    private static func title(
-        _ range: ClosedRange<Date>, offset: Int, now: Date, settings: PeriodSettings
-    ) -> String {
-        settings.startDayOfMonth == 1
-            ? StatsPeriod.thisMonth.title(offset: offset, now: now, settings: settings)
-            : "\(Formatters.shortDate(range.lowerBound)) – \(Formatters.shortDate(range.upperBound))"
-    }
-
     private func makeRow(_ progress: BudgetEngine.Progress) -> Row? {
         guard let target = targets[progress.budget.categoryId] else { return nil }
         let remaining = progress.remainingMinor
@@ -217,19 +215,14 @@ final class BudgetsViewModel {
             status: progress.status,
             isAheadOfPace: progress.isAheadOfPace,
             leftText: Formatters.money(minor: Money.saturatedMagnitude(remaining), currency: currency),
-            usedText: usedText(spentMinor: progress.spentMinor, limitMinor: progress.limitMinor),
-            perDayText: remaining > 0 && isCurrentPeriod ? perDayText(progress.dailyAllowanceMinor) : nil,
-            dueText: dueText(progress),
+            usedText: BudgetCopy.used(
+                spentMinor: progress.spentMinor, limitMinor: progress.limitMinor, currency: currency
+            ),
+            perDayText: remaining > 0 && isCurrentPeriod
+                ? BudgetCopy.perDay(progress.dailyAllowanceMinor, currency: currency) : nil,
+            dueText: BudgetCopy.due(progress, currency: currency),
             isDuePastLimit: progress.dueMinor > max(0, remaining)
         )
-    }
-
-    private func dueText(_ progress: BudgetEngine.Progress) -> String? {
-        guard progress.dueMinor > 0, let first = progress.dueDates.first else { return nil }
-        let amount = Formatters.wholeMoney(minor: progress.dueMinor, currency: currency)
-        return progress.dueDates.count == 1
-            ? "\(amount) due \(Formatters.shortDate(first))"
-            : "\(amount) in \(progress.dueDates.count) payments"
     }
 
     private func makeSections() -> [Section] {
@@ -242,44 +235,6 @@ final class BudgetsViewModel {
         return parts.compactMap { kind, title, rows in
             rows.isEmpty ? nil : Section(id: kind, title: title, rows: rows)
         }
-    }
-
-    private func makeOverview(_ summary: BudgetEngine.Summary, daysLeft: Int) -> Overview {
-        let remaining = summary.remainingMinor
-        let expected = Int((Double(summary.limitMinor) * paceRatio).rounded())
-        let ahead = Money.saturatedSubtract(summary.spentMinor, expected)
-        let isAhead = ahead > summary.limitMinor / 100
-        return Overview(
-            leftMinor: remaining,
-            leftText: Formatters.money(minor: remaining, currency: currency),
-            amountText: Formatters.money(minor: Money.saturatedMagnitude(remaining), currency: currency),
-            limitText: "of \(Formatters.wholeMoney(minor: summary.limitMinor, currency: currency))",
-            perDayText: remaining > 0 && isCurrentPeriod ? perDayText(max(0, summary.freeMinor) / daysLeft) : nil,
-            daysText: daysLeft == 1 ? "last day" : "\(daysLeft) days left",
-            overText: summary.overCount == 0 ? nil : "\(summary.overCount) of \(rows.count) over",
-            usedText: usedText(spentMinor: summary.spentMinor, limitMinor: summary.limitMinor),
-            paceText: remaining < 0 ? nil
-                : isAhead ? "\(Formatters.wholeMoney(minor: ahead, currency: currency)) over pace" : "On pace",
-            dueText: summary.dueMinor > 0
-                ? "\(Formatters.wholeMoney(minor: summary.dueMinor, currency: currency)) still to be paid" : nil,
-            ratio: min(1, max(0, summary.ratio)),
-            overshoot: summary.overshootRatio,
-            dueRatio: summary.dueRatio,
-            isOver: remaining < 0,
-            isAheadOfPace: isAhead
-        )
-    }
-
-    private func usedText(spentMinor: Int, limitMinor: Int) -> String {
-        let spent = Formatters.wholeMoney(minor: spentMinor, currency: currency)
-        return "\(spent) of \(Formatters.wholeMoney(minor: limitMinor, currency: currency))"
-    }
-
-    private func perDayText(_ minor: Int) -> String {
-        let amount = minor == 0
-            ? Formatters.wholeMoney(minor: 0, currency: currency)
-            : Formatters.wholeMoneyDown(minor: minor, currency: currency)
-        return "\(amount) a day"
     }
 
     private func refreshAvailableTargets() {

@@ -12,13 +12,14 @@ extension View {
 struct HeroAmount: View {
     let text: String
     let valueMinor: Int
+    var color: Color = DS.Colors.textPrimary
 
     var body: some View {
         Text(text.isEmpty ? "—" : text)
             .font(DS.Font.role(.hero))
             .tracking(-1.6)
             .monospacedDigit()
-            .foregroundStyle(DS.Colors.textPrimary)
+            .foregroundStyle(color)
             .lineLimit(1)
             .minimumScaleFactor(0.4)
             .contentTransition(.numericText(value: Double(valueMinor)))
