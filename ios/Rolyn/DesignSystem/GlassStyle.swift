@@ -58,15 +58,38 @@ extension View {
         }
     }
 
-    @ViewBuilder
     func dsPinnedBar<Bar: View>(edge: VerticalEdge, spacing: CGFloat? = nil, @ViewBuilder content: () -> Bar) -> some View {
+        modifier(PinnedBar(edge: edge, spacing: spacing, bar: content()))
+    }
+}
+
+private struct PinnedBar<Bar: View>: ViewModifier {
+    let edge: VerticalEdge
+    let spacing: CGFloat?
+    let bar: Bar
+
+    @State private var touchesTheScreenEdge = false
+
+    func body(content: Content) -> some View {
+        pinned(content)
+            .onGeometryChange(for: Bool.self) { proxy in
+                edge == .top && proxy.safeAreaInsets.top < DS.Spacing.s
+            } action: { touchesTheScreenEdge = $0 }
+    }
+
+    @ViewBuilder
+    private func pinned(_ content: Content) -> some View {
         if #available(iOS 26.0, *) {
-            safeAreaBar(edge: edge, spacing: spacing, content: content)
+            content.safeAreaBar(edge: edge, spacing: spacing) { paddedBar }
         } else {
-            safeAreaInset(edge: edge, spacing: 0) {
-                content().frame(maxWidth: .infinity).background { SoftBarBackground(edge: edge) }
+            content.safeAreaInset(edge: edge, spacing: 0) {
+                paddedBar.frame(maxWidth: .infinity).background { SoftBarBackground(edge: edge) }
             }
         }
+    }
+
+    private var paddedBar: some View {
+        bar.padding(.top, touchesTheScreenEdge ? DS.Spacing.s : 0)
     }
 }
 
